@@ -1,0 +1,30 @@
+{
+  "filter": "retinex",
+  "kind": "enhancement",
+  "input_condition": "dark",
+  "noise_strength": null,
+  "target": "clean_normal",
+  "params": {
+    "gain": 0.9,
+    "offset": -0.05,
+    "sigmas": [
+      30.0,
+      120.0,
+      300.0
+    ]
+  },
+  "validation": {
+    "psnr_mean": 11.097647852304549,
+    "psnr_std": 2.624719478112383,
+    "ssim_mean": 0.5105728117438654,
+    "ssim_std": 0.23434738323399223,
+    "lpips_mean": 0.4989055407543977,
+    "lpips_std": 0.20107138367030652,
+    "mean_rank": 1.6666666666666667,
+    "n_images": 48
+  },
+  "selection_rule": "mean rank across PSNR, SSIM, LPIPS; PSNR tie-break",
+  "candidates_tested": 16,
+  "profile": "gpu_full",
+  "seed": 912600230
+}

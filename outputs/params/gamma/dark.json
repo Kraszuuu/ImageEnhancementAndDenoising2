@@ -1,0 +1,24 @@
+{
+  "filter": "gamma",
+  "kind": "enhancement",
+  "input_condition": "dark",
+  "noise_strength": null,
+  "target": "clean_normal",
+  "params": {
+    "gamma": 0.35
+  },
+  "validation": {
+    "psnr_mean": 16.409543788358267,
+    "psnr_std": 3.963721472436895,
+    "ssim_mean": 0.6558198841909567,
+    "ssim_std": 0.2948863906528901,
+    "lpips_mean": 0.3324275934137404,
+    "lpips_std": 0.2457391594584409,
+    "mean_rank": 3.3333333333333335,
+    "n_images": 48
+  },
+  "selection_rule": "mean rank across PSNR, SSIM, LPIPS; PSNR tie-break",
+  "candidates_tested": 12,
+  "profile": "gpu_full",
+  "seed": 912600230
+}

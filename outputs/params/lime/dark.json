@@ -1,0 +1,26 @@
+{
+  "filter": "lime",
+  "kind": "enhancement",
+  "input_condition": "dark",
+  "noise_strength": null,
+  "target": "clean_normal",
+  "params": {
+    "eps": 0.001,
+    "gamma": 0.6,
+    "radius": 75
+  },
+  "validation": {
+    "psnr_mean": 16.062080868449623,
+    "psnr_std": 4.9309481726504,
+    "ssim_mean": 0.6271405382237086,
+    "ssim_std": 0.31770325375936276,
+    "lpips_mean": 0.311403753546377,
+    "lpips_std": 0.2643295611883363,
+    "mean_rank": 5.333333333333333,
+    "n_images": 48
+  },
+  "selection_rule": "mean rank across PSNR, SSIM, LPIPS; PSNR tie-break",
+  "candidates_tested": 20,
+  "profile": "gpu_full",
+  "seed": 912600230
+}

@@ -304,16 +304,20 @@ def _validate_prepared(prepared: pd.DataFrame) -> dict:
     }
 
 
-def _check_idempotence(force: bool) -> bool:
-    config = {
+def _dataset_config() -> dict:
+    return {
         "seed": SEED,
         "noise_model": NOISE_MODEL,
         "conditions": list(CONDITIONS),
         "strengths": list(STRENGTHS),
+        "primary_strength": PRIMARY_STRENGTH,
         "dup_sim_threshold": DUP_SIM_THRESHOLD,
         "raw_dataset_dirs": {k: str(v.relative_to(RAW_DATA.parent)) for k, v in RAW_DATASET_DIRS.items()},
     }
-    expected_hash = config_hash(config)
+
+
+def _check_idempotence(force: bool) -> bool:
+    expected_hash = config_hash(_dataset_config())
     if force or not METADATA_PATH.exists() or not PREPARED_MANIFEST_PATH.exists():
         return False
     try:
@@ -342,15 +346,7 @@ def prepare_dataset(force: bool = False) -> dict:
     prepared.to_csv(PREPARED_MANIFEST_PATH, index=False)
 
     validation = _validate_prepared(prepared)
-    config = {
-        "seed": SEED,
-        "noise_model": NOISE_MODEL,
-        "conditions": list(CONDITIONS),
-        "strengths": list(STRENGTHS),
-        "primary_strength": PRIMARY_STRENGTH,
-        "dup_sim_threshold": DUP_SIM_THRESHOLD,
-        "raw_dataset_dirs": {k: str(v.relative_to(RAW_DATA.parent)) for k, v in RAW_DATASET_DIRS.items()},
-    }
+    config = _dataset_config()
     metadata = {
         "status": "complete",
         "config_hash": config_hash(config),

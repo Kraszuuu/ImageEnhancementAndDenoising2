@@ -1,0 +1,25 @@
+{
+  "filter": "gaussian",
+  "kind": "denoising",
+  "input_condition": "noisy_only",
+  "noise_strength": "medium",
+  "target": "clean_normal",
+  "params": {
+    "kernel_size": 0,
+    "sigma": 1.2
+  },
+  "validation": {
+    "psnr_mean": 26.49339922972424,
+    "psnr_std": 2.2057848235548443,
+    "ssim_mean": 0.7016943333049616,
+    "ssim_std": 0.0373875612286456,
+    "lpips_mean": 0.4502466370662053,
+    "lpips_std": 0.0412020286115674,
+    "mean_rank": 4.666666666666667,
+    "n_images": 48
+  },
+  "selection_rule": "mean rank across PSNR, SSIM, LPIPS; PSNR tie-break",
+  "candidates_tested": 16,
+  "profile": "gpu_full",
+  "seed": 912600230
+}

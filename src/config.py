@@ -82,7 +82,7 @@ PROFILES = {
         "max_train_images": None,
         "max_val_images": None,
         "max_test_images": None,
-        "tuning_max_images": None,
+        "tuning_max_images": 48,
         "epochs": 40,
         "search_epochs": 8,
         "patches_per_epoch": 512,

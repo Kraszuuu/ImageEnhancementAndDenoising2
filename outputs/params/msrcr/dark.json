@@ -1,0 +1,32 @@
+{
+  "filter": "msrcr",
+  "kind": "enhancement",
+  "input_condition": "dark",
+  "noise_strength": null,
+  "target": "clean_normal",
+  "params": {
+    "alpha": 125.0,
+    "beta": 46.0,
+    "gain": 1.5,
+    "offset": 0.25,
+    "sigmas": [
+      15.0,
+      80.0,
+      250.0
+    ]
+  },
+  "validation": {
+    "psnr_mean": 11.075326207735502,
+    "psnr_std": 2.331511269868336,
+    "ssim_mean": 0.43864219069170457,
+    "ssim_std": 0.2174732236821807,
+    "lpips_mean": 0.6076004784554243,
+    "lpips_std": 0.17140074566293187,
+    "mean_rank": 1.0,
+    "n_images": 48
+  },
+  "selection_rule": "mean rank across PSNR, SSIM, LPIPS; PSNR tie-break",
+  "candidates_tested": 15,
+  "profile": "gpu_full",
+  "seed": 912600230
+}

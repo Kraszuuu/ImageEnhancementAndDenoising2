@@ -1,0 +1,26 @@
+{
+  "filter": "bilateral",
+  "kind": "denoising",
+  "input_condition": "noisy_only",
+  "noise_strength": "medium",
+  "target": "clean_normal",
+  "params": {
+    "d": 11,
+    "sigma_color": 0.25,
+    "sigma_space": 15.0
+  },
+  "validation": {
+    "psnr_mean": 26.881369570973494,
+    "psnr_std": 1.0708619687368366,
+    "ssim_mean": 0.6601369809359312,
+    "ssim_std": 0.07955776603089462,
+    "lpips_mean": 0.4311220208182931,
+    "lpips_std": 0.08570214857811641,
+    "mean_rank": 1.0,
+    "n_images": 48
+  },
+  "selection_rule": "mean rank across PSNR, SSIM, LPIPS; PSNR tie-break",
+  "candidates_tested": 21,
+  "profile": "gpu_full",
+  "seed": 912600230
+}

@@ -109,18 +109,31 @@ def lpips_distance_batch(
     if not preds:
         return np.asarray([], dtype=np.float64)
     model, device = get_lpips_model(device)
-    values: list[float] = []
-    for start in range(0, len(preds), batch_size):
-        batch_pred = np.stack([_as_rgb_float(p) for p in preds[start : start + batch_size]])
-        batch_target = np.stack([_as_rgb_float(t) for t in targets[start : start + batch_size]])
-        pred_tensor = torch.from_numpy(batch_pred).permute(0, 3, 1, 2) * 2.0 - 1.0
-        target_tensor = torch.from_numpy(batch_target).permute(0, 3, 1, 2) * 2.0 - 1.0
-        pred_tensor = pred_tensor.to(device=device, dtype=torch.float32)
-        target_tensor = target_tensor.to(device=device, dtype=torch.float32)
-        with torch.inference_mode():
-            batch_values = model(pred_tensor, target_tensor)
-        values.extend(float(max(0.0, v)) for v in batch_values.detach().cpu().view(-1).tolist())
-    return np.asarray(values, dtype=np.float64)
+    prepared_preds = [_as_rgb_float(p) for p in preds]
+    prepared_targets = [_as_rgb_float(t) for t in targets]
+    for pred, target in zip(prepared_preds, prepared_targets):
+        if pred.shape != target.shape:
+            raise ValueError(f"Shape mismatch: {pred.shape} vs {target.shape}")
+    values = np.zeros(len(prepared_preds), dtype=np.float64)
+    groups: dict[tuple[int, int, int], list[int]] = {}
+    for index, array in enumerate(prepared_preds):
+        groups.setdefault(tuple(array.shape), []).append(index)
+    for indices in groups.values():
+        for start in range(0, len(indices), batch_size):
+            batch_indices = indices[start : start + batch_size]
+            batch_pred = np.stack([prepared_preds[i] for i in batch_indices])
+            batch_target = np.stack([prepared_targets[i] for i in batch_indices])
+            pred_tensor = torch.from_numpy(batch_pred).permute(0, 3, 1, 2) * 2.0 - 1.0
+            target_tensor = torch.from_numpy(batch_target).permute(0, 3, 1, 2) * 2.0 - 1.0
+            pred_tensor = pred_tensor.to(device=device, dtype=torch.float32)
+            target_tensor = target_tensor.to(device=device, dtype=torch.float32)
+            with torch.inference_mode():
+                batch_values = model(pred_tensor, target_tensor)
+            for position, value in zip(
+                batch_indices, batch_values.detach().cpu().view(-1).tolist()
+            ):
+                values[position] = max(0.0, float(value))
+    return values
 
 
 def compute_quality_metrics(pred: np.ndarray, target: np.ndarray, device=None) -> dict:

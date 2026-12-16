@@ -1,0 +1,25 @@
+{
+  "filter": "clahe",
+  "kind": "enhancement",
+  "input_condition": "dark",
+  "noise_strength": null,
+  "target": "clean_normal",
+  "params": {
+    "clip_limit": 6.0,
+    "tile_grid_size": 8
+  },
+  "validation": {
+    "psnr_mean": 12.940276927928188,
+    "psnr_std": 2.911283690346344,
+    "ssim_mean": 0.5209998838448276,
+    "ssim_std": 0.2251253087140695,
+    "lpips_mean": 0.4426406724378466,
+    "lpips_std": 0.2182096455880139,
+    "mean_rank": 4.0,
+    "n_images": 48
+  },
+  "selection_rule": "mean rank across PSNR, SSIM, LPIPS; PSNR tie-break",
+  "candidates_tested": 12,
+  "profile": "gpu_full",
+  "seed": 912600230
+}

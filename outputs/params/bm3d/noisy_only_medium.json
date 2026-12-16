@@ -1,0 +1,25 @@
+{
+  "filter": "bm3d",
+  "kind": "denoising",
+  "input_condition": "noisy_only",
+  "noise_strength": "medium",
+  "target": "clean_normal",
+  "params": {
+    "profile": "np",
+    "sigma": 0.105
+  },
+  "validation": {
+    "psnr_mean": 30.044495466984102,
+    "psnr_std": 1.9480295008182433,
+    "ssim_mean": 0.883021937062343,
+    "ssim_std": 0.03584301766711708,
+    "lpips_mean": 0.2828568071126938,
+    "lpips_std": 0.04748648086164805,
+    "mean_rank": 2.0,
+    "n_images": 48
+  },
+  "selection_rule": "mean rank across PSNR, SSIM, LPIPS; PSNR tie-break",
+  "candidates_tested": 9,
+  "profile": "gpu_full",
+  "seed": 912600230
+}
