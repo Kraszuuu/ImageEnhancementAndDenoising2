@@ -1,0 +1,13 @@
+{
+  "total_seconds": 7345.279505700164,
+  "runs": {
+    "denoiser/search/fold_0": 1401.1632720999187,
+    "denoiser/final/fold_0": 677.9633001000038,
+    "denoiser/final/fold_1": 673.7886577000609,
+    "denoiser/final/fold_2": 673.6671885999967,
+    "denoiser/final/fold_3": 657.0771701999474,
+    "denoiser/final/fold_4": 507.89014240005054,
+    "enhancer/search/fold_0": 1374.1324736000388,
+    "joint/search/fold_0": 1379.5973010001471
+  }
+}

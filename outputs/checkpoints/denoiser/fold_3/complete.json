@@ -1,0 +1,81 @@
+{
+  "status": "complete",
+  "config_hash": "251c8ee33cd59adc",
+  "config": {
+    "network": "denoiser",
+    "fold": 3,
+    "stage": "final",
+    "seed": 912600230,
+    "profile": "gpu_full",
+    "candidate_name": "c04_dropout_0",
+    "arch": {
+      "in_channels": 3,
+      "out_channels": 3,
+      "base_channels": 32,
+      "depth": 3,
+      "dropout": 0.0,
+      "residual": true
+    },
+    "optimizer": {
+      "name": "adam",
+      "lr": 0.0005,
+      "weight_decay": 0.0001
+    },
+    "scheduler": "cosine",
+    "loss": {
+      "l1_weight": 1.0,
+      "lambda_perceptual": 0.05
+    },
+    "patch_size": 256,
+    "batch_size": 8,
+    "patches_per_epoch": 512,
+    "val_patches": 64,
+    "epochs": 40,
+    "early_stopping_patience": 6,
+    "mixed_precision": true,
+    "num_workers": 0,
+    "residual": true
+  },
+  "epochs_run": 40,
+  "elapsed_train_s": 657.0771701999474,
+  "metrics": {
+    "overall": {
+      "psnr_mean": 31.637968287216534,
+      "ssim_mean": 0.8827590033029898,
+      "lpips_mean": 0.2441936406569603,
+      "psnr_std": 2.391098249511393,
+      "ssim_std": 0.039517156502210944,
+      "lpips_std": 0.04871212185072085,
+      "n_images": 312
+    },
+    "by_dataset_source": {
+      "LOLv1": {
+        "psnr_mean": 32.658381419616504,
+        "ssim_mean": 0.8866363128026327,
+        "lpips_mean": 0.2763496778408686,
+        "psnr_std": 2.228533509413791,
+        "ssim_std": 0.035514140914763875,
+        "lpips_std": 0.045894356310215136,
+        "n_images": 75
+      },
+      "LOLv2_Real": {
+        "psnr_mean": 33.130578479838356,
+        "ssim_mean": 0.9037199119726816,
+        "lpips_mean": 0.24141622031176532,
+        "psnr_std": 1.7114252221406734,
+        "ssim_std": 0.029535025273927082,
+        "lpips_std": 0.0469505327832722,
+        "n_images": 54
+      },
+      "LOLv2_Synthetic": {
+        "psnr_mean": 30.77932383185273,
+        "ssim_mean": 0.8749847558678173,
+        "lpips_mean": 0.23183450355230134,
+        "psnr_std": 2.24198893770008,
+        "ssim_std": 0.0411320997438757,
+        "lpips_std": 0.04419334475090166,
+        "n_images": 183
+      }
+    }
+  }
+}
