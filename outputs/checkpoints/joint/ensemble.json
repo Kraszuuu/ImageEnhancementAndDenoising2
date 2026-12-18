@@ -1,0 +1,41 @@
+{
+  "network": "joint",
+  "ensemble_type": "mean_fold_models",
+  "folds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "fold_checkpoints": [
+    "checkpoints/joint/fold_0/best.pt",
+    "checkpoints/joint/fold_1/best.pt",
+    "checkpoints/joint/fold_2/best.pt",
+    "checkpoints/joint/fold_3/best.pt",
+    "checkpoints/joint/fold_4/best.pt"
+  ],
+  "architecture": {
+    "in_channels": 3,
+    "out_channels": 3,
+    "base_channels": 32,
+    "depth": 3,
+    "dropout": 0.0,
+    "residual": true
+  },
+  "candidate_name": "c04_dropout_0",
+  "candidate": {
+    "base_channels": 32,
+    "batch_size": 8,
+    "depth": 3,
+    "dropout": 0.0,
+    "lambda_perceptual": 0.05,
+    "lr": 0.0005,
+    "name": "c04_dropout_0",
+    "patch_size": 256,
+    "scheduler": "cosine",
+    "weight_decay": 0.0001
+  },
+  "profile": "gpu_full",
+  "seed": 912600230
+}

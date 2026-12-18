@@ -1,13 +1,23 @@
 {
-  "total_seconds": 7345.279505700164,
+  "total_seconds": 13088.07792999997,
   "runs": {
     "denoiser/search/fold_0": 1401.1632720999187,
     "denoiser/final/fold_0": 677.9633001000038,
     "denoiser/final/fold_1": 673.7886577000609,
     "denoiser/final/fold_2": 673.6671885999967,
     "denoiser/final/fold_3": 657.0771701999474,
-    "denoiser/final/fold_4": 507.89014240005054,
+    "denoiser/final/fold_4": 728.7738694000291,
     "enhancer/search/fold_0": 1374.1324736000388,
-    "joint/search/fold_0": 1379.5973010001471
+    "joint/search/fold_0": 1379.5973010001471,
+    "enhancer/final/fold_0": 701.529845699959,
+    "enhancer/final/fold_1": 253.04541639989475,
+    "enhancer/final/fold_2": 640.0600102999015,
+    "enhancer/final/fold_3": 454.57144900009735,
+    "enhancer/final/fold_4": 656.8354762002709,
+    "joint/final/fold_0": 487.0922707999707,
+    "joint/final/fold_1": 675.3499333999935,
+    "joint/final/fold_2": 674.1973393998924,
+    "joint/final/fold_3": 321.0497157999198,
+    "joint/final/fold_4": 658.183240299928
   }
 }

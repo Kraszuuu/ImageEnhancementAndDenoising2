@@ -952,7 +952,9 @@ def write_ensemble_config(network: str, selected_candidate: dict, profile: dict)
         "ensemble_type": "mean_fold_models",
         "folds": list(range(NUM_FOLDS)),
         "fold_checkpoints": [
-            str((CHECKPOINTS / network / f"fold_{fold}" / "best.pt").relative_to(CHECKPOINTS.parent))
+            (CHECKPOINTS / network / f"fold_{fold}" / "best.pt")
+            .relative_to(CHECKPOINTS.parent)
+            .as_posix()
             for fold in range(NUM_FOLDS)
         ],
         "architecture": _architecture_config(selected_candidate),
