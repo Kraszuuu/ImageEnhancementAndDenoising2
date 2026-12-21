@@ -1,0 +1,1374 @@
+{
+  "status": "complete",
+  "extension_hash": "51fba634705519b6",
+  "extension_config": {
+    "profile": "gpu_full",
+    "seed": 912600230,
+    "selection": {
+      "denoiser": [
+        "n02_w48_d3"
+      ],
+      "enhancer": [
+        "n02_w48_d3"
+      ],
+      "joint": [
+        "n03_w64_d3",
+        "n07_w64_d4"
+      ]
+    },
+    "epochs": 40,
+    "early_stopping_patience": 6,
+    "patches_per_epoch": 512,
+    "num_folds": 5
+  },
+  "networks": {
+    "denoiser": {
+      "n02_w48_d3": {
+        "network": "denoiser",
+        "candidate_name": "n02_w48_d3",
+        "checkpoint_root": "checkpoints\\stage_IV_extension\\denoiser\\n02_w48_d3",
+        "folds": {
+          "0": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 31.490965934906317,
+                "ssim_mean": 0.8820454111466041,
+                "lpips_mean": 0.2385294587852863,
+                "psnr_std": 2.6241302338284975,
+                "ssim_std": 0.041138932632674485,
+                "lpips_std": 0.050541676053602,
+                "n_images": 312
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 32.96210729249286,
+                  "ssim_mean": 0.8925585234668892,
+                  "lpips_mean": 0.27771521223263,
+                  "psnr_std": 2.476082941375985,
+                  "ssim_std": 0.030918912807868505,
+                  "lpips_std": 0.05143769681415695,
+                  "n_images": 71
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 33.15789649512756,
+                  "ssim_mean": 0.9077182191033517,
+                  "lpips_mean": 0.2388080759875236,
+                  "psnr_std": 1.7943883709216346,
+                  "ssim_std": 0.028574550897060253,
+                  "lpips_std": 0.04975804126744962,
+                  "n_images": 62
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 30.330067995675243,
+                  "ssim_mean": 0.8689831481965561,
+                  "lpips_mean": 0.22289000201824657,
+                  "psnr_std": 2.2993156860114925,
+                  "ssim_std": 0.042955225337731294,
+                  "lpips_std": 0.041131001206755745,
+                  "n_images": 179
+                }
+              }
+            },
+            "metrics_csv": "checkpoints\\stage_IV_extension\\denoiser\\n02_w48_d3\\fold_0\\metrics.csv",
+            "metrics_json": "checkpoints\\stage_IV_extension\\denoiser\\n02_w48_d3\\fold_0\\metrics.json",
+            "epochs_run": 40,
+            "elapsed_train_s": 889.9835980996722,
+            "skipped": false
+          },
+          "1": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 31.720448444869024,
+                "ssim_mean": 0.8859938046871088,
+                "lpips_mean": 0.2340015104661385,
+                "psnr_std": 2.626333770796476,
+                "ssim_std": 0.04397466523062589,
+                "lpips_std": 0.05242785828964908,
+                "n_images": 312
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 32.801741831273674,
+                  "ssim_mean": 0.8977943011692592,
+                  "lpips_mean": 0.25314225597040996,
+                  "psnr_std": 2.154712232249157,
+                  "ssim_std": 0.038422844088900635,
+                  "lpips_std": 0.05297415991955951,
+                  "n_images": 70
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 33.51252243221621,
+                  "ssim_mean": 0.9136547631904727,
+                  "lpips_mean": 0.22641316862379918,
+                  "psnr_std": 2.5330670612886856,
+                  "ssim_std": 0.03370492985982828,
+                  "lpips_std": 0.04870305586769832,
+                  "n_images": 61
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 30.69831004555133,
+                  "ssim_mean": 0.872107875281276,
+                  "lpips_mean": 0.22915640917930813,
+                  "psnr_std": 2.313560093314498,
+                  "ssim_std": 0.04330136528285984,
+                  "lpips_std": 0.05166035468685564,
+                  "n_images": 181
+                }
+              }
+            },
+            "metrics_csv": "checkpoints\\stage_IV_extension\\denoiser\\n02_w48_d3\\fold_1\\metrics.csv",
+            "metrics_json": "checkpoints\\stage_IV_extension\\denoiser\\n02_w48_d3\\fold_1\\metrics.json",
+            "epochs_run": 40,
+            "elapsed_train_s": 876.3322917998303,
+            "skipped": false
+          },
+          "2": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 31.83382468626958,
+                "ssim_mean": 0.8844793310914284,
+                "lpips_mean": 0.2424669727587547,
+                "psnr_std": 2.473008548775475,
+                "ssim_std": 0.039486649454842475,
+                "lpips_std": 0.055173309236148486,
+                "n_images": 312
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 33.47307709755545,
+                  "ssim_mean": 0.8984156358672912,
+                  "lpips_mean": 0.2773875032203743,
+                  "psnr_std": 1.936499144699991,
+                  "ssim_std": 0.028243927937361416,
+                  "lpips_std": 0.04665774264107217,
+                  "n_images": 83
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 33.16077933869894,
+                  "ssim_mean": 0.908781065940857,
+                  "lpips_mean": 0.23020518988370894,
+                  "psnr_std": 1.6928031291360341,
+                  "ssim_std": 0.02689963179684308,
+                  "lpips_std": 0.04777877896583315,
+                  "n_images": 50
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 30.703066682033853,
+                  "ssim_mean": 0.8712290515446796,
+                  "lpips_mean": 0.229699850498631,
+                  "psnr_std": 2.259237419395078,
+                  "ssim_std": 0.04141375421232969,
+                  "lpips_std": 0.05374375686227838,
+                  "n_images": 179
+                }
+              }
+            },
+            "metrics_csv": "checkpoints\\stage_IV_extension\\denoiser\\n02_w48_d3\\fold_2\\metrics.csv",
+            "metrics_json": "checkpoints\\stage_IV_extension\\denoiser\\n02_w48_d3\\fold_2\\metrics.json",
+            "epochs_run": 40,
+            "elapsed_train_s": 875.677111800178,
+            "skipped": false
+          },
+          "3": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 31.88359347874898,
+                "ssim_mean": 0.8882687393671427,
+                "lpips_mean": 0.23938565452893576,
+                "psnr_std": 2.4335903532929133,
+                "ssim_std": 0.03727591319364816,
+                "lpips_std": 0.05109399912242789,
+                "n_images": 312
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 32.90997413883273,
+                  "ssim_mean": 0.8913182783126831,
+                  "lpips_mean": 0.2743009654680888,
+                  "psnr_std": 2.2673793751766165,
+                  "ssim_std": 0.03593262951802522,
+                  "lpips_std": 0.048636311118562654,
+                  "n_images": 75
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 33.41491273545684,
+                  "ssim_mean": 0.9100234398135433,
+                  "lpips_mean": 0.23017875298305793,
+                  "psnr_std": 1.75392160458587,
+                  "ssim_std": 0.030046938426652795,
+                  "lpips_std": 0.0443522956734205,
+                  "n_images": 54
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 31.01108096853858,
+                  "ssim_mean": 0.8805995085200325,
+                  "lpips_mean": 0.22779289148544354,
+                  "psnr_std": 2.2797928786009343,
+                  "ssim_std": 0.03702870491494441,
+                  "lpips_std": 0.04734869269876944,
+                  "n_images": 183
+                }
+              }
+            },
+            "metrics_csv": "checkpoints\\stage_IV_extension\\denoiser\\n02_w48_d3\\fold_3\\metrics.csv",
+            "metrics_json": "checkpoints\\stage_IV_extension\\denoiser\\n02_w48_d3\\fold_3\\metrics.json",
+            "epochs_run": 40,
+            "elapsed_train_s": 874.7830388996517,
+            "skipped": false
+          },
+          "4": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 31.698134250357732,
+                "ssim_mean": 0.884026481024322,
+                "lpips_mean": 0.2431563772860064,
+                "psnr_std": 2.5577431369681354,
+                "ssim_std": 0.039763117216067706,
+                "lpips_std": 0.05287278652237045,
+                "n_images": 311
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 33.51808870083539,
+                  "ssim_mean": 0.9006383310003978,
+                  "lpips_mean": 0.2858123564865531,
+                  "psnr_std": 2.470725155390823,
+                  "ssim_std": 0.03239124985402394,
+                  "lpips_std": 0.05269259730239882,
+                  "n_images": 82
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 32.5489647148333,
+                  "ssim_mean": 0.9054887037651211,
+                  "lpips_mean": 0.22096228073625004,
+                  "psnr_std": 2.1110508259282907,
+                  "ssim_std": 0.034468571245644626,
+                  "lpips_std": 0.040284323753848744,
+                  "n_images": 51
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 30.61595099964188,
+                  "ssim_mean": 0.8702245424972491,
+                  "lpips_mean": 0.22986485273315665,
+                  "psnr_std": 2.1063633206900914,
+                  "ssim_std": 0.03858958351327711,
+                  "lpips_std": 0.044545324600328784,
+                  "n_images": 178
+                }
+              }
+            },
+            "metrics_csv": "checkpoints\\stage_IV_extension\\denoiser\\n02_w48_d3\\fold_4\\metrics.csv",
+            "metrics_json": "checkpoints\\stage_IV_extension\\denoiser\\n02_w48_d3\\fold_4\\metrics.json",
+            "epochs_run": 40,
+            "elapsed_train_s": 876.3138828998199,
+            "skipped": false
+          }
+        },
+        "ensemble_config": "checkpoints\\stage_IV_extension\\denoiser\\n02_w48_d3\\ensemble.json",
+        "validation_oof": {
+          "overall": {
+            "psnr_mean": 31.725410844026268,
+            "ssim_mean": 0.8849633540229357,
+            "lpips_mean": 0.2395056545581475,
+            "psnr_std": 2.547791786523444,
+            "ssim_std": 0.04044196616914679,
+            "lpips_std": 0.052548209199792806,
+            "n_images": 1559
+          },
+          "by_dataset_source": {
+            "LOLv1": {
+              "psnr_mean": 33.15335506281944,
+              "ssim_mean": 0.8962912546993866,
+              "lpips_mean": 0.27419970182609055,
+              "psnr_std": 2.287003854506383,
+              "ssim_std": 0.03340768545052781,
+              "lpips_std": 0.05158596485333327,
+              "n_images": 381
+            },
+            "LOLv2_Real": {
+              "psnr_mean": 33.17444210852235,
+              "ssim_mean": 0.9092507664677051,
+              "lpips_mean": 0.22959098010826454,
+              "psnr_std": 2.040757789211244,
+              "ssim_std": 0.031022061319665402,
+              "lpips_std": 0.04688276352548447,
+              "n_images": 278
+            },
+            "LOLv2_Synthetic": {
+              "psnr_mean": 30.673324800815035,
+              "ssim_mean": 0.8726657642258538,
+              "lpips_mean": 0.22788104065590434,
+              "psnr_std": 2.263847959340791,
+              "ssim_std": 0.04093463504032971,
+              "lpips_std": 0.04798629658786282,
+              "n_images": 900
+            }
+          }
+        },
+        "validation_fold0": {
+          "overall": {
+            "psnr_mean": 31.490965934906317,
+            "ssim_mean": 0.8820454111466041,
+            "lpips_mean": 0.2385294587852863,
+            "psnr_std": 2.6241302338284975,
+            "ssim_std": 0.041138932632674485,
+            "lpips_std": 0.050541676053602,
+            "n_images": 312
+          },
+          "by_dataset_source": {
+            "LOLv1": {
+              "psnr_mean": 32.96210729249286,
+              "ssim_mean": 0.8925585234668892,
+              "lpips_mean": 0.27771521223263,
+              "psnr_std": 2.476082941375985,
+              "ssim_std": 0.030918912807868505,
+              "lpips_std": 0.05143769681415695,
+              "n_images": 71
+            },
+            "LOLv2_Real": {
+              "psnr_mean": 33.15789649512756,
+              "ssim_mean": 0.9077182191033517,
+              "lpips_mean": 0.2388080759875236,
+              "psnr_std": 1.7943883709216346,
+              "ssim_std": 0.028574550897060253,
+              "lpips_std": 0.04975804126744962,
+              "n_images": 62
+            },
+            "LOLv2_Synthetic": {
+              "psnr_mean": 30.330067995675243,
+              "ssim_mean": 0.8689831481965561,
+              "lpips_mean": 0.22289000201824657,
+              "psnr_std": 2.2993156860114925,
+              "ssim_std": 0.042955225337731294,
+              "lpips_std": 0.041131001206755745,
+              "n_images": 179
+            }
+          }
+        },
+        "validation_oof_csv": "results\\stage_IV\\extension\\training\\denoiser_n02_w48_d3_validation_oof.csv",
+        "validation_fold0_csv": "results\\stage_IV\\extension\\training\\denoiser_n02_w48_d3_validation_fold0.csv",
+        "total_fold_elapsed_s": 4393.089923499152
+      }
+    },
+    "enhancer": {
+      "n02_w48_d3": {
+        "network": "enhancer",
+        "candidate_name": "n02_w48_d3",
+        "checkpoint_root": "checkpoints\\stage_IV_extension\\enhancer\\n02_w48_d3",
+        "folds": {
+          "0": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 21.11903128376435,
+                "ssim_mean": 0.7754627191103421,
+                "lpips_mean": 0.2795916535378171,
+                "psnr_std": 4.223698398922986,
+                "ssim_std": 0.2066474342290795,
+                "lpips_std": 0.2060988412862522,
+                "n_images": 312
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 20.69262799294045,
+                  "ssim_mean": 0.7946913867769106,
+                  "lpips_mean": 0.3554147735867702,
+                  "psnr_std": 3.643786037368441,
+                  "ssim_std": 0.08389345887931801,
+                  "lpips_std": 0.10841686207925345,
+                  "n_images": 71
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 18.73504934712455,
+                  "ssim_mean": 0.4276684815845182,
+                  "lpips_mean": 0.6108075519723277,
+                  "psnr_std": 3.0532462591639513,
+                  "ssim_std": 0.1865668342481425,
+                  "lpips_std": 0.11478069126809617,
+                  "n_images": 62
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 22.11390007549711,
+                  "ssim_mean": 0.8883007488437205,
+                  "lpips_mean": 0.13479373607180972,
+                  "psnr_std": 4.423688883939672,
+                  "ssim_std": 0.06934283005698742,
+                  "lpips_std": 0.05972646047161984,
+                  "n_images": 179
+                }
+              }
+            },
+            "metrics_csv": "checkpoints\\stage_IV_extension\\enhancer\\n02_w48_d3\\fold_0\\metrics.csv",
+            "metrics_json": "checkpoints\\stage_IV_extension\\enhancer\\n02_w48_d3\\fold_0\\metrics.json",
+            "epochs_run": 36,
+            "elapsed_train_s": 821.0118233001558,
+            "skipped": false
+          },
+          "1": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 20.88502052431365,
+                "ssim_mean": 0.7705187736413418,
+                "lpips_mean": 0.2743647784496156,
+                "psnr_std": 4.207104107274272,
+                "ssim_std": 0.21025524591653152,
+                "lpips_std": 0.19380466143299632,
+                "n_images": 312
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 20.98506398533638,
+                  "ssim_mean": 0.800430348941258,
+                  "lpips_mean": 0.31561593115329745,
+                  "psnr_std": 4.192042301448874,
+                  "ssim_std": 0.08793407889593262,
+                  "lpips_std": 0.0971141941345499,
+                  "n_images": 70
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 19.39112315824481,
+                  "ssim_mean": 0.4271794782310236,
+                  "lpips_mean": 0.5932286455005896,
+                  "psnr_std": 2.7636336384675957,
+                  "ssim_std": 0.21396571617932936,
+                  "lpips_std": 0.12401082074053213,
+                  "n_images": 61
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 21.34979785612916,
+                  "ssim_mean": 0.8746617943542438,
+                  "lpips_mean": 0.15094888574592974,
+                  "psnr_std": 4.490847420143487,
+                  "ssim_std": 0.08284416303237023,
+                  "lpips_std": 0.07588800781589553,
+                  "n_images": 181
+                }
+              }
+            },
+            "metrics_csv": "checkpoints\\stage_IV_extension\\enhancer\\n02_w48_d3\\fold_1\\metrics.csv",
+            "metrics_json": "checkpoints\\stage_IV_extension\\enhancer\\n02_w48_d3\\fold_1\\metrics.json",
+            "epochs_run": 40,
+            "elapsed_train_s": 876.8694534992101,
+            "skipped": false
+          },
+          "2": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 20.97323722514544,
+                "ssim_mean": 0.7969052131550435,
+                "lpips_mean": 0.26446761982515454,
+                "psnr_std": 4.523395031875792,
+                "ssim_std": 0.17058121040467542,
+                "lpips_std": 0.18144831017616717,
+                "n_images": 312
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 21.08269619916883,
+                  "ssim_mean": 0.8009325036083359,
+                  "lpips_mean": 0.34044252228306,
+                  "psnr_std": 4.178635951158129,
+                  "ssim_std": 0.07237232924420609,
+                  "lpips_std": 0.08991226456048564,
+                  "n_images": 83
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 18.814397931596044,
+                  "ssim_mean": 0.4909258538484573,
+                  "lpips_mean": 0.5762904679775238,
+                  "psnr_std": 2.7108759465396886,
+                  "ssim_std": 0.18069563046984002,
+                  "lpips_std": 0.1157793399261233,
+                  "n_images": 50
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 21.52551024097521,
+                  "ssim_mean": 0.8805069050975352,
+                  "lpips_mean": 0.14213767953674886,
+                  "psnr_std": 4.889013419130568,
+                  "ssim_std": 0.07759269061820731,
+                  "lpips_std": 0.07135810197966802,
+                  "n_images": 179
+                }
+              }
+            },
+            "metrics_csv": "checkpoints\\stage_IV_extension\\enhancer\\n02_w48_d3\\fold_2\\metrics.csv",
+            "metrics_json": "checkpoints\\stage_IV_extension\\enhancer\\n02_w48_d3\\fold_2\\metrics.json",
+            "epochs_run": 35,
+            "elapsed_train_s": 768.0383304001298,
+            "skipped": false
+          },
+          "3": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 21.32589723803321,
+                "ssim_mean": 0.7956670281023551,
+                "lpips_mean": 0.26338927247800314,
+                "psnr_std": 4.291349372933435,
+                "ssim_std": 0.19521986911527478,
+                "lpips_std": 0.18982272474722964,
+                "n_images": 312
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 20.964594096341486,
+                  "ssim_mean": 0.8014178538322448,
+                  "lpips_mean": 0.3331156188249588,
+                  "psnr_std": 3.9405885884376435,
+                  "ssim_std": 0.07178902271270025,
+                  "lpips_std": 0.0775729786657374,
+                  "n_images": 75
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 19.740333460660153,
+                  "ssim_mean": 0.4459396098498945,
+                  "lpips_mean": 0.5987192475133472,
+                  "psnr_std": 2.779297664115527,
+                  "ssim_std": 0.20432002256918172,
+                  "lpips_std": 0.10455143229301717,
+                  "n_images": 54
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 21.941843574672685,
+                  "ssim_mean": 0.8965083868777166,
+                  "lpips_mean": 0.1358630723253788,
+                  "psnr_std": 4.6453312980784425,
+                  "ssim_std": 0.065354000697784,
+                  "lpips_std": 0.06561009525235041,
+                  "n_images": 183
+                }
+              }
+            },
+            "metrics_csv": "checkpoints\\stage_IV_extension\\enhancer\\n02_w48_d3\\fold_3\\metrics.csv",
+            "metrics_json": "checkpoints\\stage_IV_extension\\enhancer\\n02_w48_d3\\fold_3\\metrics.json",
+            "epochs_run": 40,
+            "elapsed_train_s": 890.9717725999653,
+            "skipped": false
+          },
+          "4": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 20.764568244675125,
+                "ssim_mean": 0.7828799832097204,
+                "lpips_mean": 0.27406346902155415,
+                "psnr_std": 4.048679404623111,
+                "ssim_std": 0.2007334363629902,
+                "lpips_std": 0.18969239309922406,
+                "n_images": 311
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 20.468083405322712,
+                  "ssim_mean": 0.8010681329703913,
+                  "lpips_mean": 0.34677869136013634,
+                  "psnr_std": 4.222130960623312,
+                  "ssim_std": 0.07568527786263195,
+                  "lpips_std": 0.08500880205743014,
+                  "n_images": 82
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 18.208083496249948,
+                  "ssim_mean": 0.39109091957410175,
+                  "lpips_mean": 0.6058908081522175,
+                  "psnr_std": 2.538976490205851,
+                  "ssim_std": 0.16306107816912166,
+                  "lpips_std": 0.12019642510830449,
+                  "n_images": 51
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 21.633627115442437,
+                  "ssim_mean": 0.8867553425638863,
+                  "lpips_mean": 0.14549131999106218,
+                  "psnr_std": 3.9890014621086327,
+                  "ssim_std": 0.07226123401736484,
+                  "lpips_std": 0.06990208822816425,
+                  "n_images": 178
+                }
+              }
+            },
+            "metrics_csv": "checkpoints\\stage_IV_extension\\enhancer\\n02_w48_d3\\fold_4\\metrics.csv",
+            "metrics_json": "checkpoints\\stage_IV_extension\\enhancer\\n02_w48_d3\\fold_4\\metrics.json",
+            "epochs_run": 33,
+            "elapsed_train_s": 724.851040800102,
+            "skipped": false
+          }
+        },
+        "ensemble_config": "checkpoints\\stage_IV_extension\\enhancer\\n02_w48_d3\\ensemble.json",
+        "validation_oof": {
+          "overall": {
+            "psnr_mean": 21.013710609830685,
+            "ssim_mean": 0.7842876457915694,
+            "lpips_mean": 0.2711735061221088,
+            "psnr_std": 4.266201173410441,
+            "ssim_std": 0.19746749151649703,
+            "lpips_std": 0.1924446143336442,
+            "n_images": 1559
+          },
+          "by_dataset_source": {
+            "LOLv1": {
+              "psnr_mean": 20.836541331930196,
+              "ssim_mean": 0.7998019334055934,
+              "lpips_mean": 0.33859269700338207,
+              "psnr_std": 4.056314726681267,
+              "ssim_std": 0.07827311579806763,
+              "lpips_std": 0.09270910715330392,
+              "n_images": 381
+            },
+            "LOLv2_Real": {
+              "psnr_mean": 18.991876740787244,
+              "ssim_mean": 0.4357772034278019,
+              "lpips_mean": 0.5974921207848213,
+              "psnr_std": 2.8348941811779795,
+              "ssim_std": 0.19398952531109095,
+              "lpips_std": 0.11676860455129923,
+              "n_images": 278
+            },
+            "LOLv2_Synthetic": {
+              "psnr_mean": 21.71323428813531,
+              "ssim_mean": 0.885370934009552,
+              "lpips_mean": 0.14183652100877625,
+              "psnr_std": 4.5071213043565415,
+              "ssim_std": 0.0740966483465644,
+              "lpips_std": 0.06898252388204583,
+              "n_images": 900
+            }
+          }
+        },
+        "validation_fold0": {
+          "overall": {
+            "psnr_mean": 21.11903128376435,
+            "ssim_mean": 0.7754627191103421,
+            "lpips_mean": 0.2795916535378171,
+            "psnr_std": 4.223698398922986,
+            "ssim_std": 0.2066474342290795,
+            "lpips_std": 0.2060988412862522,
+            "n_images": 312
+          },
+          "by_dataset_source": {
+            "LOLv1": {
+              "psnr_mean": 20.69262799294045,
+              "ssim_mean": 0.7946913867769106,
+              "lpips_mean": 0.3554147735867702,
+              "psnr_std": 3.643786037368441,
+              "ssim_std": 0.08389345887931801,
+              "lpips_std": 0.10841686207925345,
+              "n_images": 71
+            },
+            "LOLv2_Real": {
+              "psnr_mean": 18.73504934712455,
+              "ssim_mean": 0.4276684815845182,
+              "lpips_mean": 0.6108075519723277,
+              "psnr_std": 3.0532462591639513,
+              "ssim_std": 0.1865668342481425,
+              "lpips_std": 0.11478069126809617,
+              "n_images": 62
+            },
+            "LOLv2_Synthetic": {
+              "psnr_mean": 22.11390007549711,
+              "ssim_mean": 0.8883007488437205,
+              "lpips_mean": 0.13479373607180972,
+              "psnr_std": 4.423688883939672,
+              "ssim_std": 0.06934283005698742,
+              "lpips_std": 0.05972646047161984,
+              "n_images": 179
+            }
+          }
+        },
+        "validation_oof_csv": "results\\stage_IV\\extension\\training\\enhancer_n02_w48_d3_validation_oof.csv",
+        "validation_fold0_csv": "results\\stage_IV\\extension\\training\\enhancer_n02_w48_d3_validation_fold0.csv",
+        "total_fold_elapsed_s": 4081.742420599563
+      }
+    },
+    "joint": {
+      "n03_w64_d3": {
+        "network": "joint",
+        "candidate_name": "n03_w64_d3",
+        "checkpoint_root": "checkpoints\\stage_IV_extension\\joint\\n03_w64_d3",
+        "folds": {
+          "0": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 18.43425386100021,
+                "ssim_mean": 0.5436495004269557,
+                "lpips_mean": 0.5984421831866106,
+                "psnr_std": 2.9032490376711997,
+                "ssim_std": 0.09849535448891428,
+                "lpips_std": 0.1117001030312621,
+                "n_images": 312
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 18.16869027971206,
+                  "ssim_mean": 0.528413293437219,
+                  "lpips_mean": 0.6797808282811877,
+                  "psnr_std": 2.788354572147604,
+                  "ssim_std": 0.08809562124771443,
+                  "lpips_std": 0.05146422581324432,
+                  "n_images": 71
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 17.040608192371657,
+                  "ssim_mean": 0.4781200631010917,
+                  "lpips_mean": 0.7021857125143851,
+                  "psnr_std": 2.2777141726519923,
+                  "ssim_std": 0.06928025241166537,
+                  "lpips_std": 0.057052707035046474,
+                  "n_images": 62
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 19.022304395784737,
+                  "ssim_mean": 0.5723902591446924,
+                  "lpips_mean": 0.5302458557003703,
+                  "psnr_std": 2.9604497807030246,
+                  "ssim_std": 0.0988095600944173,
+                  "lpips_std": 0.09255627203310302,
+                  "n_images": 179
+                }
+              }
+            },
+            "metrics_csv": "checkpoints\\stage_IV_extension\\joint\\n03_w64_d3\\fold_0\\metrics.csv",
+            "metrics_json": "checkpoints\\stage_IV_extension\\joint\\n03_w64_d3\\fold_0\\metrics.json",
+            "epochs_run": 40,
+            "elapsed_train_s": 1095.8682956005214,
+            "skipped": false
+          },
+          "1": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 18.48120572118423,
+                "ssim_mean": 0.5577946414168065,
+                "lpips_mean": 0.5998666433569713,
+                "psnr_std": 2.8643193700784546,
+                "ssim_std": 0.09532857387761118,
+                "lpips_std": 0.11138830255775398,
+                "n_images": 312
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 17.998499575143867,
+                  "ssim_mean": 0.5417099837745939,
+                  "lpips_mean": 0.6784111763749804,
+                  "psnr_std": 2.4624178274402593,
+                  "ssim_std": 0.07423843590759702,
+                  "lpips_std": 0.04503148524487895,
+                  "n_images": 70
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 18.203396034487042,
+                  "ssim_mean": 0.5248701762957652,
+                  "lpips_mean": 0.6959170151929386,
+                  "psnr_std": 2.764925536202133,
+                  "ssim_std": 0.1032344429850744,
+                  "lpips_std": 0.07142863749352411,
+                  "n_images": 61
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 18.761514125114363,
+                  "ssim_mean": 0.575111317700444,
+                  "lpips_mean": 0.5371197373168903,
+                  "psnr_std": 3.0043531142177753,
+                  "ssim_std": 0.09579292952029986,
+                  "lpips_std": 0.09721762451997887,
+                  "n_images": 181
+                }
+              }
+            },
+            "metrics_csv": "checkpoints\\stage_IV_extension\\joint\\n03_w64_d3\\fold_1\\metrics.csv",
+            "metrics_json": "checkpoints\\stage_IV_extension\\joint\\n03_w64_d3\\fold_1\\metrics.json",
+            "epochs_run": 40,
+            "elapsed_train_s": 1035.7616604004288,
+            "skipped": false
+          },
+          "2": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 18.361807258832847,
+                "ssim_mean": 0.5535861022579365,
+                "lpips_mean": 0.5878663623753266,
+                "psnr_std": 2.883640324623238,
+                "ssim_std": 0.09511277503343814,
+                "lpips_std": 0.1062217868901967,
+                "n_images": 312
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 18.248055806605414,
+                  "ssim_mean": 0.5487385227019528,
+                  "lpips_mean": 0.6704730944461134,
+                  "psnr_std": 2.276393520210672,
+                  "ssim_std": 0.07476961447597343,
+                  "lpips_std": 0.04395362491054304,
+                  "n_images": 83
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 17.494628996326618,
+                  "ssim_mean": 0.501245846748352,
+                  "lpips_mean": 0.6884384489059449,
+                  "psnr_std": 2.4511980377815443,
+                  "ssim_std": 0.06979176428274661,
+                  "lpips_std": 0.05358357804156232,
+                  "n_images": 50
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 18.656780910565747,
+                  "ssim_mean": 0.5704540457139468,
+                  "lpips_mean": 0.5214699205406551,
+                  "psnr_std": 3.1795686574151736,
+                  "ssim_std": 0.10370450301476679,
+                  "lpips_std": 0.08701023799782016,
+                  "n_images": 179
+                }
+              }
+            },
+            "metrics_csv": "checkpoints\\stage_IV_extension\\joint\\n03_w64_d3\\fold_2\\metrics.csv",
+            "metrics_json": "checkpoints\\stage_IV_extension\\joint\\n03_w64_d3\\fold_2\\metrics.json",
+            "epochs_run": 40,
+            "elapsed_train_s": 1037.6802954995073,
+            "skipped": false
+          },
+          "3": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 18.3917131300323,
+                "ssim_mean": 0.5513301596809657,
+                "lpips_mean": 0.5965590345171782,
+                "psnr_std": 3.0065321838176877,
+                "ssim_std": 0.0974221139208099,
+                "lpips_std": 0.09868699129750699,
+                "n_images": 312
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 17.70294100778395,
+                  "ssim_mean": 0.5299814947446188,
+                  "lpips_mean": 0.672677621046702,
+                  "psnr_std": 3.5155151573324774,
+                  "ssim_std": 0.08359243810887826,
+                  "lpips_std": 0.038973252487482,
+                  "n_images": 75
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 17.48061770552438,
+                  "ssim_mean": 0.4977908989897481,
+                  "lpips_mean": 0.6804041895601485,
+                  "psnr_std": 2.445066229060259,
+                  "ssim_std": 0.07056099413600127,
+                  "lpips_std": 0.04412005943551315,
+                  "n_images": 54
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 18.942844616874126,
+                  "ssim_mean": 0.575878082891631,
+                  "lpips_mean": 0.5406216992055132,
+                  "psnr_std": 2.799791226838986,
+                  "ssim_std": 0.10106080174615982,
+                  "lpips_std": 0.08848433640187926,
+                  "n_images": 183
+                }
+              }
+            },
+            "metrics_csv": "checkpoints\\stage_IV_extension\\joint\\n03_w64_d3\\fold_3\\metrics.csv",
+            "metrics_json": "checkpoints\\stage_IV_extension\\joint\\n03_w64_d3\\fold_3\\metrics.json",
+            "epochs_run": 31,
+            "elapsed_train_s": 802.6410905002849,
+            "skipped": false
+          },
+          "4": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 17.92693217086899,
+                "ssim_mean": 0.527671180833191,
+                "lpips_mean": 0.6234175443074328,
+                "psnr_std": 2.9314082096497547,
+                "ssim_std": 0.09419406129914162,
+                "lpips_std": 0.11253954232911058,
+                "n_images": 311
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 17.88076765243702,
+                  "ssim_mean": 0.5196727034522266,
+                  "lpips_mean": 0.7116273467133685,
+                  "psnr_std": 3.187249651372015,
+                  "ssim_std": 0.07885596038319494,
+                  "lpips_std": 0.046069277589931165,
+                  "n_images": 82
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 16.53387367517163,
+                  "ssim_mean": 0.46321656949379864,
+                  "lpips_mean": 0.7181969203200995,
+                  "psnr_std": 2.235775734560268,
+                  "ssim_std": 0.05658656722068726,
+                  "lpips_std": 0.05724350157052087,
+                  "n_images": 51
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 18.347333709026223,
+                  "ssim_mean": 0.5498232051227869,
+                  "lpips_mean": 0.5556256792853388,
+                  "psnr_std": 2.857997248085202,
+                  "ssim_std": 0.1000473351871788,
+                  "lpips_std": 0.09725121390434818,
+                  "n_images": 178
+                }
+              }
+            },
+            "metrics_csv": "checkpoints\\stage_IV_extension\\joint\\n03_w64_d3\\fold_4\\metrics.csv",
+            "metrics_json": "checkpoints\\stage_IV_extension\\joint\\n03_w64_d3\\fold_4\\metrics.json",
+            "epochs_run": 24,
+            "elapsed_train_s": 621.8416019000579,
+            "skipped": false
+          }
+        },
+        "ensemble_config": "checkpoints\\stage_IV_extension\\joint\\n03_w64_d3\\ensemble.json",
+        "validation_oof": {
+          "overall": {
+            "psnr_mean": 18.319434032140943,
+            "ssim_mean": 0.5468185909039857,
+            "lpips_mean": 0.6012161218676527,
+            "psnr_std": 2.9250904461848233,
+            "ssim_std": 0.09670838458330953,
+            "lpips_std": 0.10887584629011737,
+            "n_images": 1559
+          },
+          "by_dataset_source": {
+            "LOLv1": {
+              "psnr_mean": 18.001060722182437,
+              "ssim_mean": 0.5337115849644494,
+              "lpips_mean": 0.6829573543365859,
+              "psnr_std": 2.8896569024281233,
+              "ssim_std": 0.08063426188201246,
+              "lpips_std": 0.047750605839077365,
+              "n_images": 381
+            },
+            "LOLv2_Real": {
+              "psnr_mean": 17.369918091291915,
+              "ssim_mean": 0.4936243546523636,
+              "lpips_mean": 0.6970440421601851,
+              "psnr_std": 2.5106661157023433,
+              "ssim_std": 0.07931464429668815,
+              "lpips_std": 0.059130985241601944,
+              "n_images": 278
+            },
+            "LOLv2_Synthetic": {
+              "psnr_mean": 18.747506990641188,
+              "ssim_mean": 0.568798331949446,
+              "lpips_mean": 0.537012153632111,
+              "psnr_std": 2.9723003077151184,
+              "ssim_std": 0.10037493105307978,
+              "lpips_std": 0.09328007924752968,
+              "n_images": 900
+            }
+          }
+        },
+        "validation_fold0": {
+          "overall": {
+            "psnr_mean": 18.43425386100021,
+            "ssim_mean": 0.5436495004269557,
+            "lpips_mean": 0.5984421831866106,
+            "psnr_std": 2.9032490376711997,
+            "ssim_std": 0.09849535448891428,
+            "lpips_std": 0.1117001030312621,
+            "n_images": 312
+          },
+          "by_dataset_source": {
+            "LOLv1": {
+              "psnr_mean": 18.16869027971206,
+              "ssim_mean": 0.528413293437219,
+              "lpips_mean": 0.6797808282811877,
+              "psnr_std": 2.788354572147604,
+              "ssim_std": 0.08809562124771443,
+              "lpips_std": 0.05146422581324432,
+              "n_images": 71
+            },
+            "LOLv2_Real": {
+              "psnr_mean": 17.040608192371657,
+              "ssim_mean": 0.4781200631010917,
+              "lpips_mean": 0.7021857125143851,
+              "psnr_std": 2.2777141726519923,
+              "ssim_std": 0.06928025241166537,
+              "lpips_std": 0.057052707035046474,
+              "n_images": 62
+            },
+            "LOLv2_Synthetic": {
+              "psnr_mean": 19.022304395784737,
+              "ssim_mean": 0.5723902591446924,
+              "lpips_mean": 0.5302458557003703,
+              "psnr_std": 2.9604497807030246,
+              "ssim_std": 0.0988095600944173,
+              "lpips_std": 0.09255627203310302,
+              "n_images": 179
+            }
+          }
+        },
+        "validation_oof_csv": "results\\stage_IV\\extension\\training\\joint_n03_w64_d3_validation_oof.csv",
+        "validation_fold0_csv": "results\\stage_IV\\extension\\training\\joint_n03_w64_d3_validation_fold0.csv",
+        "total_fold_elapsed_s": 4593.7929439008
+      },
+      "n07_w64_d4": {
+        "network": "joint",
+        "candidate_name": "n07_w64_d4",
+        "checkpoint_root": "checkpoints\\stage_IV_extension\\joint\\n07_w64_d4",
+        "folds": {
+          "0": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 18.590293237656333,
+                "ssim_mean": 0.5550773368718532,
+                "lpips_mean": 0.5878654047846794,
+                "psnr_std": 2.953574860834252,
+                "ssim_std": 0.09682032154031471,
+                "lpips_std": 0.10811834380620726,
+                "n_images": 312
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 18.19378909123595,
+                  "ssim_mean": 0.5444747228437746,
+                  "lpips_mean": 0.6708237537195985,
+                  "psnr_std": 2.7263254471604683,
+                  "ssim_std": 0.089818415151476,
+                  "lpips_std": 0.05117655421447976,
+                  "n_images": 71
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 17.20524208258707,
+                  "ssim_mean": 0.500962304011468,
+                  "lpips_mean": 0.6828877185621569,
+                  "psnr_std": 2.324272259813561,
+                  "ssim_std": 0.07331764116133303,
+                  "lpips_std": 0.053048640873074995,
+                  "n_images": 62
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 19.22730422095321,
+                  "ssim_mean": 0.5780265973932917,
+                  "lpips_mean": 0.5220473811613114,
+                  "psnr_std": 3.041938737640346,
+                  "ssim_std": 0.09844781441824031,
+                  "lpips_std": 0.09040093381553427,
+                  "n_images": 179
+                }
+              }
+            },
+            "metrics_csv": "checkpoints\\stage_IV_extension\\joint\\n07_w64_d4\\fold_0\\metrics.csv",
+            "metrics_json": "checkpoints\\stage_IV_extension\\joint\\n07_w64_d4\\fold_0\\metrics.json",
+            "epochs_run": 40,
+            "elapsed_train_s": 1188.0877816996071,
+            "skipped": false
+          },
+          "1": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 18.373934725985357,
+                "ssim_mean": 0.5601113110971756,
+                "lpips_mean": 0.5902085189635937,
+                "psnr_std": 2.8838224400124792,
+                "ssim_std": 0.09705628520487715,
+                "lpips_std": 0.10862165147503267,
+                "n_images": 312
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 17.777380267173783,
+                  "ssim_mean": 0.5391730363879885,
+                  "lpips_mean": 0.6674860528537205,
+                  "psnr_std": 2.8075218487116356,
+                  "ssim_std": 0.07528081039083939,
+                  "lpips_std": 0.04536449562856589,
+                  "n_images": 70
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 18.334158357237794,
+                  "ssim_mean": 0.5222844911403344,
+                  "lpips_mean": 0.6872424571240534,
+                  "psnr_std": 2.762285776288183,
+                  "ssim_std": 0.09433671471307774,
+                  "lpips_std": 0.0678486550656479,
+                  "n_images": 61
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 18.618051690683764,
+                  "ssim_mean": 0.5809572516883934,
+                  "lpips_mean": 0.5276201344326715,
+                  "psnr_std": 2.918540811276293,
+                  "ssim_std": 0.09980150279134392,
+                  "lpips_std": 0.09268574545127743,
+                  "n_images": 181
+                }
+              }
+            },
+            "metrics_csv": "checkpoints\\stage_IV_extension\\joint\\n07_w64_d4\\fold_1\\metrics.csv",
+            "metrics_json": "checkpoints\\stage_IV_extension\\joint\\n07_w64_d4\\fold_1\\metrics.json",
+            "epochs_run": 40,
+            "elapsed_train_s": 1198.3153826999478,
+            "skipped": false
+          },
+          "2": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 18.25510944432819,
+                "ssim_mean": 0.5491169256468614,
+                "lpips_mean": 0.6049965185423692,
+                "psnr_std": 2.895749973611999,
+                "ssim_std": 0.09011528520571244,
+                "lpips_std": 0.11341214873095523,
+                "n_images": 312
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 18.066308321964716,
+                  "ssim_mean": 0.5394095358360245,
+                  "lpips_mean": 0.6988671084484422,
+                  "psnr_std": 2.4143805413975756,
+                  "ssim_std": 0.07535345470191734,
+                  "lpips_std": 0.04879935323544457,
+                  "n_images": 83
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 16.878107943009766,
+                  "ssim_mean": 0.5135070824623108,
+                  "lpips_mean": 0.7043424642086029,
+                  "psnr_std": 2.10933616023313,
+                  "ssim_std": 0.06691459531659695,
+                  "lpips_std": 0.057960696235359196,
+                  "n_images": 50
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 18.727291389702994,
+                  "ssim_mean": 0.5635650011414256,
+                  "lpips_mean": 0.5337196680087617,
+                  "psnr_std": 3.1465766750032182,
+                  "ssim_std": 0.09830758984510359,
+                  "lpips_std": 0.09194288384051402,
+                  "n_images": 179
+                }
+              }
+            },
+            "metrics_csv": "checkpoints\\stage_IV_extension\\joint\\n07_w64_d4\\fold_2\\metrics.csv",
+            "metrics_json": "checkpoints\\stage_IV_extension\\joint\\n07_w64_d4\\fold_2\\metrics.json",
+            "epochs_run": 40,
+            "elapsed_train_s": 1189.63273379975,
+            "skipped": false
+          },
+          "3": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 18.23331542538919,
+                "ssim_mean": 0.5551400739604082,
+                "lpips_mean": 0.6020421576805604,
+                "psnr_std": 3.0974484756121625,
+                "ssim_std": 0.09741052414332099,
+                "lpips_std": 0.10300411510238494,
+                "n_images": 312
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 17.64244933161774,
+                  "ssim_mean": 0.5347644734382629,
+                  "lpips_mean": 0.670232527256012,
+                  "psnr_std": 3.961415275140527,
+                  "ssim_std": 0.08494880555054346,
+                  "lpips_std": 0.04425087110825933,
+                  "n_images": 75
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 17.353665651398998,
+                  "ssim_mean": 0.5062399528644703,
+                  "lpips_mean": 0.6866997193407129,
+                  "psnr_std": 2.268258383942645,
+                  "ssim_std": 0.06958716882786246,
+                  "lpips_std": 0.05431361680345973,
+                  "n_images": 54
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 18.73504244630902,
+                  "ssim_mean": 0.5779202738420559,
+                  "lpips_mean": 0.5491143650695925,
+                  "psnr_std": 2.7900688753319165,
+                  "ssim_std": 0.10196348843902303,
+                  "lpips_std": 0.09794916675346631,
+                  "n_images": 183
+                }
+              }
+            },
+            "metrics_csv": "checkpoints\\stage_IV_extension\\joint\\n07_w64_d4\\fold_3\\metrics.csv",
+            "metrics_json": "checkpoints\\stage_IV_extension\\joint\\n07_w64_d4\\fold_3\\metrics.json",
+            "epochs_run": 31,
+            "elapsed_train_s": 920.9503610995598,
+            "skipped": false
+          },
+          "4": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 17.983417879523213,
+                "ssim_mean": 0.5156298797230245,
+                "lpips_mean": 0.633247838430466,
+                "psnr_std": 2.934351592360152,
+                "ssim_std": 0.09451618066067112,
+                "lpips_std": 0.12078186158604716,
+                "n_images": 311
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 17.919120374525296,
+                  "ssim_mean": 0.5109648006718334,
+                  "lpips_mean": 0.735023971010999,
+                  "psnr_std": 3.1736488996903227,
+                  "ssim_std": 0.07613438836714857,
+                  "lpips_std": 0.05106375791298707,
+                  "n_images": 82
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 16.648480779792546,
+                  "ssim_mean": 0.45219897113594354,
+                  "lpips_mean": 0.7311247774198943,
+                  "psnr_std": 2.3360023446943443,
+                  "ssim_std": 0.05770966323208526,
+                  "lpips_std": 0.06429915471327576,
+                  "n_images": 51
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 18.395520056467564,
+                  "ssim_mean": 0.5359529854541414,
+                  "lpips_mean": 0.5583188116885303,
+                  "psnr_std": 2.856273327777506,
+                  "ssim_std": 0.10201890668989677,
+                  "lpips_std": 0.09985836583036752,
+                  "n_images": 178
+                }
+              }
+            },
+            "metrics_csv": "checkpoints\\stage_IV_extension\\joint\\n07_w64_d4\\fold_4\\metrics.csv",
+            "metrics_json": "checkpoints\\stage_IV_extension\\joint\\n07_w64_d4\\fold_4\\metrics.json",
+            "epochs_run": 24,
+            "elapsed_train_s": 712.225971999811,
+            "skipped": false
+          }
+        },
+        "ensemble_config": "checkpoints\\stage_IV_extension\\joint\\n07_w64_d4\\ensemble.json",
+        "validation_oof": {
+          "overall": {
+            "psnr_mean": 18.287409008684897,
+            "ssim_mean": 0.5470352370992083,
+            "lpips_mean": 0.6036531167048687,
+            "psnr_std": 2.9606018268847505,
+            "ssim_std": 0.09656816587280777,
+            "lpips_std": 0.11211569118586498,
+            "n_images": 1559
+          },
+          "by_dataset_source": {
+            "LOLv1": {
+              "psnr_mean": 17.92186563119526,
+              "ssim_mean": 0.5332736443737986,
+              "lpips_mean": 0.690020696541143,
+              "psnr_std": 3.0655477081985616,
+              "ssim_std": 0.08121046854901529,
+              "lpips_std": 0.054987165056209444,
+              "n_images": 381
+            },
+            "LOLv2_Real": {
+              "psnr_mean": 17.320807665494094,
+              "ssim_mean": 0.49997653206475345,
+              "lpips_mean": 0.6972917271174973,
+              "psnr_std": 2.454886403889388,
+              "ssim_std": 0.07795652759381284,
+              "lpips_std": 0.062310364242776604,
+              "n_images": 278
+            },
+            "LOLv2_Synthetic": {
+              "psnr_mean": 18.740728120052218,
+              "ssim_mean": 0.5673968891302744,
+              "lpips_mean": 0.5381669149133894,
+              "psnr_std": 2.96525315734291,
+              "ssim_std": 0.10151721822970926,
+              "lpips_std": 0.09560336203517582,
+              "n_images": 900
+            }
+          }
+        },
+        "validation_fold0": {
+          "overall": {
+            "psnr_mean": 18.590293237656333,
+            "ssim_mean": 0.5550773368718532,
+            "lpips_mean": 0.5878654047846794,
+            "psnr_std": 2.953574860834252,
+            "ssim_std": 0.09682032154031471,
+            "lpips_std": 0.10811834380620726,
+            "n_images": 312
+          },
+          "by_dataset_source": {
+            "LOLv1": {
+              "psnr_mean": 18.19378909123595,
+              "ssim_mean": 0.5444747228437746,
+              "lpips_mean": 0.6708237537195985,
+              "psnr_std": 2.7263254471604683,
+              "ssim_std": 0.089818415151476,
+              "lpips_std": 0.05117655421447976,
+              "n_images": 71
+            },
+            "LOLv2_Real": {
+              "psnr_mean": 17.20524208258707,
+              "ssim_mean": 0.500962304011468,
+              "lpips_mean": 0.6828877185621569,
+              "psnr_std": 2.324272259813561,
+              "ssim_std": 0.07331764116133303,
+              "lpips_std": 0.053048640873074995,
+              "n_images": 62
+            },
+            "LOLv2_Synthetic": {
+              "psnr_mean": 19.22730422095321,
+              "ssim_mean": 0.5780265973932917,
+              "lpips_mean": 0.5220473811613114,
+              "psnr_std": 3.041938737640346,
+              "ssim_std": 0.09844781441824031,
+              "lpips_std": 0.09040093381553427,
+              "n_images": 179
+            }
+          }
+        },
+        "validation_oof_csv": "results\\stage_IV\\extension\\training\\joint_n07_w64_d4_validation_oof.csv",
+        "validation_fold0_csv": "results\\stage_IV\\extension\\training\\joint_n07_w64_d4_validation_fold0.csv",
+        "total_fold_elapsed_s": 5209.212231298676
+      }
+    }
+  },
+  "training_time": {
+    "total_seconds": 35421.77092479722,
+    "runs": {
+      "denoiser/search/fold_0": 2777.754974099924,
+      "denoiser/final/fold_0": 677.9633001000038,
+      "denoiser/final/fold_1": 673.7886577000609,
+      "denoiser/final/fold_2": 673.6671885999967,
+      "denoiser/final/fold_3": 657.0771701999474,
+      "denoiser/final/fold_4": 728.7738694000291,
+      "enhancer/search/fold_0": 2711.433969999489,
+      "joint/search/fold_0": 2721.5595780997537,
+      "enhancer/final/fold_0": 701.529845699959,
+      "enhancer/final/fold_1": 253.04541639989475,
+      "enhancer/final/fold_2": 640.0600102999015,
+      "enhancer/final/fold_3": 454.57144900009735,
+      "enhancer/final/fold_4": 656.8354762002709,
+      "joint/final/fold_0": 487.0922707999707,
+      "joint/final/fold_1": 675.3499333999935,
+      "joint/final/fold_2": 674.1973393998924,
+      "joint/final/fold_3": 321.0497157999198,
+      "joint/final/fold_4": 658.183240299928,
+      "denoiser/extension/fold_0": 889.9835980996722,
+      "denoiser/extension/fold_1": 876.3322917998303,
+      "denoiser/extension/fold_2": 875.677111800178,
+      "denoiser/extension/fold_3": 874.7830388996517,
+      "denoiser/extension/fold_4": 876.3138828998199,
+      "enhancer/extension/fold_0": 821.0118233001558,
+      "enhancer/extension/fold_1": 876.8694534992101,
+      "enhancer/extension/fold_2": 768.0383304001298,
+      "enhancer/extension/fold_3": 890.9717725999653,
+      "enhancer/extension/fold_4": 724.851040800102,
+      "joint/extension/fold_0": 2283.9560773001285,
+      "joint/extension/fold_1": 2234.0770431003766,
+      "joint/extension/fold_2": 2227.3130292992573,
+      "joint/extension/fold_3": 1723.5914515998447,
+      "joint/extension/fold_4": 1334.0675738998689
+    }
+  }
+}

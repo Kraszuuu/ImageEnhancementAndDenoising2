@@ -49,6 +49,9 @@ logger = logging.getLogger(__name__)
 
 STAGE_DIR = RESULTS / "stage_IV"
 TIME_STATE_PATH = STAGE_DIR / "training_time.json"
+EXTENSION_DIR = STAGE_DIR / "extension"
+EXTENSION_TRAINING_DIR = EXTENSION_DIR / "training"
+EXTENSION_CHECKPOINTS = CHECKPOINTS / "stage_IV_extension"
 
 
 def _read_training_time() -> dict:
@@ -659,11 +662,22 @@ def run_search(
     profile: dict,
     manifest: pd.DataFrame | None = None,
     force: bool = False,
+    candidates: list[dict] | None = None,
+    tag: str | None = None,
 ) -> dict:
     if manifest is None:
         manifest = load_prepared_manifest()
-    ensure_dir(STAGE_DIR)
-    candidates = resolve_search_candidates(profile)
+    output_dir = ensure_dir(STAGE_DIR / tag if tag else STAGE_DIR)
+    if candidates is None:
+        candidates = resolve_search_candidates(profile)
+    else:
+        candidates = [dict(candidate) for candidate in candidates]
+        if profile.get("name") == "cpu_debug":
+            for candidate in candidates:
+                candidate["base_channels"] = int(profile["base_channels"])
+                candidate["depth"] = int(profile["depth"])
+                candidate["patch_size"] = int(profile["patch_size"])
+                candidate["batch_size"] = int(profile["batch_size"])
     search_rows = select_tuning_rows(manifest, profile)
     search_rows = _cap_rows(search_rows, profile.get("max_val_images"))
     train_rows = _search_train_rows(manifest, profile)
@@ -680,8 +694,8 @@ def run_search(
         "selection_rule": "mean rank across PSNR, SSIM, LPIPS on validation; PSNR tie-break",
     }
     search_hash = config_hash(search_config)
-    csv_path = STAGE_DIR / f"search_{network}.csv"
-    json_path = STAGE_DIR / f"search_{network}.json"
+    csv_path = output_dir / f"search_{network}.csv"
+    json_path = output_dir / f"search_{network}.json"
     if force:
         for path in (csv_path, json_path):
             if path.exists():
@@ -783,7 +797,8 @@ def run_search(
             "mean_rank": float(best_row["mean_rank"]),
             "n_images": int(best_row["n_images"]),
         },
-        "results_csv": str(csv_path.relative_to(RESULTS.parent)),
+        "results_csv": csv_path.relative_to(RESULTS.parent).as_posix(),
+        "search_tag": tag,
         "selection_rule": search_config["selection_rule"],
         "total_train_elapsed_s": float(ranked["train_elapsed_s"].sum()),
     }
@@ -799,6 +814,65 @@ def run_search(
     return summary
 
 
+def run_complex_search(
+    profile: dict | str | None = None,
+    networks: tuple[str, ...] | None = None,
+    candidates: list[dict] | None = None,
+    force: bool = False,
+    tag: str = "extension",
+) -> dict:
+    from src.config import NETWORK_COMPLEX_CANDIDATES, get_profile
+
+    if profile is None:
+        profile = get_profile()
+    elif isinstance(profile, str):
+        profile = get_profile(profile)
+    if networks is None:
+        networks = NETWORK_TYPES
+    if candidates is None:
+        candidates = [dict(candidate) for candidate in NETWORK_COMPLEX_CANDIDATES]
+    manifest = load_prepared_manifest()
+    output_dir = ensure_dir(STAGE_DIR / tag)
+    result_networks = {}
+    for network in networks:
+        search_summary = run_search(
+            network,
+            profile,
+            manifest=manifest,
+            force=force,
+            candidates=candidates,
+            tag=tag,
+        )
+        baseline_path = STAGE_DIR / f"search_{network}.json"
+        result_networks[network] = {
+            "search": search_summary,
+            "baseline": load_json(baseline_path) if baseline_path.exists() else None,
+        }
+        save_json(
+            {
+                "status": "running",
+                "tag": tag,
+                "profile": profile["name"],
+                "seed": SEED,
+                "candidates": candidates,
+                "networks": result_networks,
+                "training_time": _read_training_time(),
+            },
+            output_dir / "summary.json",
+        )
+    summary = {
+        "status": "complete",
+        "tag": tag,
+        "profile": profile["name"],
+        "seed": SEED,
+        "candidates": candidates,
+        "networks": result_networks,
+        "training_time": _read_training_time(),
+    }
+    save_json(summary, output_dir / "summary.json")
+    return summary
+
+
 def train_one_fold(
     network: str,
     fold: int,
@@ -806,8 +880,14 @@ def train_one_fold(
     profile: dict,
     manifest: pd.DataFrame,
     force: bool = False,
+    checkpoint_dir: Path | None = None,
+    stage_label: str = "final",
 ) -> dict:
-    checkpoint_dir = CHECKPOINTS / network / f"fold_{fold}"
+    checkpoint_dir = (
+        Path(checkpoint_dir)
+        if checkpoint_dir is not None
+        else CHECKPOINTS / network / f"fold_{fold}"
+    )
     if force and checkpoint_dir.exists():
         shutil.rmtree(checkpoint_dir)
     ensure_dir(checkpoint_dir)
@@ -824,7 +904,7 @@ def train_one_fold(
         selected_candidate,
         profile,
         fold,
-        "final",
+        stage_label,
         int(profile["epochs"]),
         int(profile["early_stopping_patience"]),
     )
@@ -857,7 +937,7 @@ def train_one_fold(
         train_rows=train_rows,
         val_rows=val_rows,
         fold=fold,
-        stage_label="final",
+        stage_label=stage_label,
         checkpoint_dir=checkpoint_dir,
         epochs=int(profile["epochs"]),
         early_stopping_patience=int(profile["early_stopping_patience"]),
@@ -945,14 +1025,22 @@ def summarize_metric_frame(frame: pd.DataFrame) -> dict:
     return {"overall": overall, "by_dataset_source": by_source}
 
 
-def write_ensemble_config(network: str, selected_candidate: dict, profile: dict) -> Path:
-    ensemble_path = CHECKPOINTS / network / "ensemble.json"
+def write_ensemble_config(
+    network: str,
+    selected_candidate: dict,
+    profile: dict,
+    checkpoint_root: Path | None = None,
+) -> Path:
+    checkpoint_root = (
+        Path(checkpoint_root) if checkpoint_root is not None else CHECKPOINTS / network
+    )
+    ensemble_path = checkpoint_root / "ensemble.json"
     payload = {
         "network": network,
         "ensemble_type": "mean_fold_models",
         "folds": list(range(NUM_FOLDS)),
         "fold_checkpoints": [
-            (CHECKPOINTS / network / f"fold_{fold}" / "best.pt")
+            (checkpoint_root / f"fold_{fold}" / "best.pt")
             .relative_to(CHECKPOINTS.parent)
             .as_posix()
             for fold in range(NUM_FOLDS)
@@ -973,10 +1061,22 @@ def train_all_folds(
     profile: dict,
     manifest: pd.DataFrame | None = None,
     force: bool = False,
+    checkpoint_root: Path | None = None,
+    results_dir: Path | None = None,
+    stage_label: str = "final",
+    artifact_suffix: str = "",
 ) -> dict:
     if manifest is None:
         manifest = load_prepared_manifest()
-    ensure_dir(STAGE_DIR)
+    checkpoint_root = (
+        Path(checkpoint_root)
+        if checkpoint_root is not None
+        else CHECKPOINTS / network
+    )
+    results_dir = (
+        ensure_dir(Path(results_dir)) if results_dir is not None else ensure_dir(STAGE_DIR)
+    )
+    ensure_dir(checkpoint_root)
     folds = {}
     for fold in range(NUM_FOLDS):
         logger.info("Training %s fold %d", network, fold)
@@ -987,6 +1087,8 @@ def train_all_folds(
             profile,
             manifest,
             force=force,
+            checkpoint_dir=checkpoint_root / f"fold_{fold}",
+            stage_label=stage_label,
         )
         folds[int(fold)] = {
             "metrics": fold_result["metrics"],
@@ -996,17 +1098,25 @@ def train_all_folds(
             "elapsed_train_s": float(fold_result.get("elapsed_train_s", 0.0)),
             "skipped": bool(fold_result.get("skipped", False)),
         }
-    ensemble_path = write_ensemble_config(network, selected_candidate, profile)
+    ensemble_path = write_ensemble_config(
+        network, selected_candidate, profile, checkpoint_root=checkpoint_root
+    )
     fold_frames = []
     for fold in range(NUM_FOLDS):
-        metrics_csv = CHECKPOINTS / network / f"fold_{fold}" / "metrics.csv"
+        metrics_csv = checkpoint_root / f"fold_{fold}" / "metrics.csv"
         if metrics_csv.exists():
             fold_frames.append(pd.read_csv(metrics_csv))
+    oof_csv = results_dir / f"{network}{artifact_suffix}_validation_oof.csv"
+    oof_json = results_dir / f"{network}{artifact_suffix}_validation_oof.json"
+    fold0_csv = checkpoint_root / "fold_0" / "metrics.csv"
+    fold0_json = checkpoint_root / "fold_0" / "metrics.json"
+    fold0_csv_out = results_dir / f"{network}{artifact_suffix}_validation_fold0.csv"
+    fold0_json_out = results_dir / f"{network}{artifact_suffix}_validation_fold0.json"
     validation_oof = None
     validation_fold0 = None
     if fold_frames:
         oof_frame = pd.concat(fold_frames, ignore_index=True)
-        oof_frame.to_csv(STAGE_DIR / f"{network}_validation_oof.csv", index=False)
+        oof_frame.to_csv(oof_csv, index=False)
         validation_oof = summarize_metric_frame(oof_frame)
         save_json(
             {
@@ -1018,13 +1128,11 @@ def train_all_folds(
                     str(fold): folds[int(fold)]["metrics"] for fold in folds
                 },
             },
-            STAGE_DIR / f"{network}_validation_oof.json",
+            oof_json,
         )
-    fold0_csv = CHECKPOINTS / network / "fold_0" / "metrics.csv"
-    fold0_json = CHECKPOINTS / network / "fold_0" / "metrics.json"
     if fold0_csv.exists() and fold0_json.exists():
         fold0_frame = pd.read_csv(fold0_csv)
-        fold0_frame.to_csv(STAGE_DIR / f"{network}_validation_fold0.csv", index=False)
+        fold0_frame.to_csv(fold0_csv_out, index=False)
         validation_fold0 = load_json(fold0_json)
         save_json(
             {
@@ -1033,28 +1141,114 @@ def train_all_folds(
                 "metrics": validation_fold0,
                 "selected_candidate": selected_candidate,
             },
-            STAGE_DIR / f"{network}_validation_fold0.json",
+            fold0_json_out,
         )
     return {
         "network": network,
+        "candidate_name": selected_candidate.get("name", "custom"),
+        "checkpoint_root": str(checkpoint_root.relative_to(CHECKPOINTS.parent)),
         "folds": folds,
         "ensemble_config": str(ensemble_path.relative_to(CHECKPOINTS.parent)),
         "validation_oof": validation_oof,
         "validation_fold0": validation_fold0,
         "validation_oof_csv": (
-            str((STAGE_DIR / f"{network}_validation_oof.csv").relative_to(RESULTS.parent))
-            if (STAGE_DIR / f"{network}_validation_oof.csv").exists()
-            else None
+            str(oof_csv.relative_to(RESULTS.parent)) if oof_csv.exists() else None
         ),
         "validation_fold0_csv": (
-            str((STAGE_DIR / f"{network}_validation_fold0.csv").relative_to(RESULTS.parent))
-            if (STAGE_DIR / f"{network}_validation_fold0.csv").exists()
+            str(fold0_csv_out.relative_to(RESULTS.parent))
+            if fold0_csv_out.exists()
             else None
         ),
         "total_fold_elapsed_s": float(
             sum(value["elapsed_train_s"] for value in folds.values())
         ),
     }
+
+
+def run_extension_training(
+    profile: dict | str | None = None,
+    selection: dict[str, list[str]] | None = None,
+    force: bool = False,
+) -> dict:
+    from src.config import NETWORK_COMPLEX_CANDIDATES, get_profile
+
+    if profile is None:
+        profile = get_profile()
+    elif isinstance(profile, str):
+        profile = get_profile(profile)
+    if selection is None:
+        selection = {
+            "denoiser": ["n02_w48_d3"],
+            "enhancer": ["n02_w48_d3"],
+            "joint": ["n03_w64_d3", "n07_w64_d4"],
+        }
+    candidate_map = {
+        candidate["name"]: dict(candidate) for candidate in NETWORK_COMPLEX_CANDIDATES
+    }
+    manifest = load_prepared_manifest()
+    ensure_dir(EXTENSION_TRAINING_DIR)
+    summary_path = EXTENSION_TRAINING_DIR / "summary.json"
+    extension_config = {
+        "profile": profile["name"],
+        "seed": SEED,
+        "selection": selection,
+        "epochs": int(profile["epochs"]),
+        "early_stopping_patience": int(profile["early_stopping_patience"]),
+        "patches_per_epoch": int(profile["patches_per_epoch"]),
+        "num_folds": NUM_FOLDS,
+    }
+    extension_hash = config_hash(extension_config)
+    if not force and summary_path.exists():
+        try:
+            existing = load_json(summary_path)
+            if (
+                existing.get("extension_hash") == extension_hash
+                and existing.get("status") == "complete"
+            ):
+                logger.info("Extension training already complete; reusing %s", summary_path)
+                return existing
+        except Exception:
+            pass
+    results = {}
+    for network, names in selection.items():
+        results[network] = {}
+        for name in names:
+            if name not in candidate_map:
+                raise KeyError(f"Unknown complex candidate: {name}")
+            candidate = dict(candidate_map[name])
+            checkpoint_root = EXTENSION_CHECKPOINTS / network / name
+            logger.info("Extension training %s %s", network, name)
+            training_summary = train_all_folds(
+                network,
+                candidate,
+                profile,
+                manifest=manifest,
+                force=force,
+                checkpoint_root=checkpoint_root,
+                results_dir=EXTENSION_TRAINING_DIR,
+                stage_label="extension",
+                artifact_suffix=f"_{name}",
+            )
+            results[network][name] = training_summary
+            save_json(
+                {
+                    "status": "running",
+                    "extension_hash": extension_hash,
+                    "extension_config": extension_config,
+                    "networks": results,
+                    "training_time": _read_training_time(),
+                },
+                summary_path,
+            )
+    summary = {
+        "status": "complete",
+        "extension_hash": extension_hash,
+        "extension_config": extension_config,
+        "networks": results,
+        "training_time": _read_training_time(),
+    }
+    save_json(summary, summary_path)
+    return summary
 
 
 def run_stage_iv(

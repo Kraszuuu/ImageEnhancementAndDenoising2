@@ -228,10 +228,14 @@ def _tuning_config(profile: dict, sample_ids: list[str]) -> dict:
         "fold": 0,
         "num_folds": NUM_FOLDS,
         "primary_strength": PRIMARY_STRENGTH,
+        "ranking_version": "within_family_and_family_winners_v3",
         "enhancement_grids": ENHANCEMENT_GRIDS,
         "denoising_grids": DENOISING_GRIDS,
         "sample_image_ids": sample_ids,
-        "selection_rule": "mean rank across PSNR (higher), SSIM (higher), LPIPS (lower); PSNR tie-break",
+        "selection_rule": (
+            "within-family mean rank across PSNR (higher), SSIM (higher), LPIPS (lower) "
+            "for parameters; global mean rank among family winners for filter comparison"
+        ),
     }
 
 
@@ -328,14 +332,20 @@ def _evaluate_candidate(
     }
 
 
+def _rank_metrics(results: pd.DataFrame, prefix: str = "") -> pd.DataFrame:
+    ranked = results.copy()
+    rank_psnr = ranked["mean_psnr"].rank(ascending=False, method="min")
+    rank_ssim = ranked["mean_ssim"].rank(ascending=False, method="min")
+    rank_lpips = ranked["mean_lpips"].rank(ascending=True, method="min")
+    ranked[f"{prefix}rank_psnr"] = rank_psnr
+    ranked[f"{prefix}rank_ssim"] = rank_ssim
+    ranked[f"{prefix}rank_lpips"] = rank_lpips
+    ranked[f"{prefix}mean_rank"] = (rank_psnr + rank_ssim + rank_lpips) / 3.0
+    return ranked
+
+
 def _rank_candidates(results: pd.DataFrame) -> pd.DataFrame:
-    results = results.copy()
-    results["rank_psnr"] = results["mean_psnr"].rank(ascending=False, method="min")
-    results["rank_ssim"] = results["mean_ssim"].rank(ascending=False, method="min")
-    results["rank_lpips"] = results["mean_lpips"].rank(ascending=True, method="min")
-    results["mean_rank"] = (
-        results["rank_psnr"] + results["rank_ssim"] + results["rank_lpips"]
-    ) / 3.0
+    results = _rank_metrics(results)
     results["is_selected"] = False
     best_index = results.sort_values(
         ["mean_rank", "mean_psnr"], ascending=[True, False]
@@ -448,17 +458,32 @@ def _run_task(
                     "ssim_std": float(best["std_ssim"]),
                     "lpips_mean": float(best["mean_lpips"]),
                     "lpips_std": float(best["std_lpips"]),
-                    "mean_rank": float(best["mean_rank"]),
+                    "within_family_rank_psnr": float(best["rank_psnr"]),
+                    "within_family_rank_ssim": float(best["rank_ssim"]),
+                    "within_family_rank_lpips": float(best["rank_lpips"]),
+                    "within_family_mean_rank": float(best["mean_rank"]),
+                    "rank_scope": "within_family",
                     "n_images": int(best["n_images"]),
                 },
-                "selection_rule": "mean rank across PSNR, SSIM, LPIPS; PSNR tie-break",
+                "selection_rule": (
+                    "within-family mean rank across PSNR, SSIM, LPIPS; PSNR tie-break"
+                ),
                 "candidates_tested": int(len(ranked)),
                 "profile": profile["name"],
                 "seed": SEED,
             },
             params_path,
         )
-        family_results = ranked.copy()
+        family_results = ranked.rename(
+            columns={
+                "rank_psnr": "within_family_rank_psnr",
+                "rank_ssim": "within_family_rank_ssim",
+                "rank_lpips": "within_family_rank_lpips",
+                "mean_rank": "within_family_mean_rank",
+                "is_selected": "is_family_selected",
+            }
+        ).copy()
+        family_results["rank_scope"] = "within_family"
         family_results["condition_tag"] = condition_tag
         all_results.append(family_results)
         selected_records.append(
@@ -469,11 +494,44 @@ def _run_task(
                 "psnr_mean": float(best["mean_psnr"]),
                 "ssim_mean": float(best["mean_ssim"]),
                 "lpips_mean": float(best["mean_lpips"]),
-                "mean_rank": float(best["mean_rank"]),
+                "within_family_rank_psnr": float(best["rank_psnr"]),
+                "within_family_rank_ssim": float(best["rank_ssim"]),
+                "within_family_rank_lpips": float(best["rank_lpips"]),
+                "within_family_mean_rank": float(best["mean_rank"]),
                 "params_path": str(params_path.relative_to(PARAMS.parent)),
             }
         )
-    return pd.concat(all_results, ignore_index=True), selected_records
+    combined_family = pd.concat(all_results, ignore_index=True)
+    combined_family = _rank_metrics(combined_family, prefix="all_candidate_")
+    selected_frame = pd.DataFrame(selected_records)
+    if not selected_frame.empty:
+        ranking_frame = _rank_metrics(
+            selected_frame.rename(
+                columns={
+                    "psnr_mean": "mean_psnr",
+                    "ssim_mean": "mean_ssim",
+                    "lpips_mean": "mean_lpips",
+                }
+            )
+        )
+        for source, target in (
+            ("rank_psnr", "global_rank_psnr"),
+            ("rank_ssim", "global_rank_ssim"),
+            ("rank_lpips", "global_rank_lpips"),
+            ("mean_rank", "global_mean_rank"),
+        ):
+            selected_frame[target] = ranking_frame[source]
+        selected_frame["is_selected"] = False
+        best_index = selected_frame.sort_values(
+            ["global_mean_rank", "psnr_mean"], ascending=[True, False]
+        ).index[0]
+        selected_frame.loc[best_index, "is_selected"] = True
+        selected_frame["rank_scope"] = "among_family_winners"
+        selected_frame = selected_frame.sort_values(
+            ["global_mean_rank", "psnr_mean"], ascending=[True, False]
+        ).reset_index(drop=True)
+        selected_records = selected_frame.to_dict(orient="records")
+    return combined_family, selected_records
 
 
 def run_tuning(force: bool = False, profile: dict | None = None) -> dict:

@@ -1,0 +1,41 @@
+{
+  "network": "denoiser",
+  "ensemble_type": "mean_fold_models",
+  "folds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "fold_checkpoints": [
+    "checkpoints/stage_IV_extension/denoiser/n02_w48_d3/fold_0/best.pt",
+    "checkpoints/stage_IV_extension/denoiser/n02_w48_d3/fold_1/best.pt",
+    "checkpoints/stage_IV_extension/denoiser/n02_w48_d3/fold_2/best.pt",
+    "checkpoints/stage_IV_extension/denoiser/n02_w48_d3/fold_3/best.pt",
+    "checkpoints/stage_IV_extension/denoiser/n02_w48_d3/fold_4/best.pt"
+  ],
+  "architecture": {
+    "in_channels": 3,
+    "out_channels": 3,
+    "base_channels": 48,
+    "depth": 3,
+    "dropout": 0.0,
+    "residual": true
+  },
+  "candidate_name": "n02_w48_d3",
+  "candidate": {
+    "name": "n02_w48_d3",
+    "base_channels": 48,
+    "depth": 3,
+    "dropout": 0.0,
+    "lr": 0.0005,
+    "weight_decay": 0.0001,
+    "scheduler": "cosine",
+    "lambda_perceptual": 0.05,
+    "patch_size": 256,
+    "batch_size": 8
+  },
+  "profile": "gpu_full",
+  "seed": 912600230
+}

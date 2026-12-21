@@ -1,6 +1,6 @@
 {
   "status": "complete",
-  "config_hash": "e3ed56beab9af791",
+  "config_hash": "6d14b036482ca8ee",
   "config": {
     "seed": 912600230,
     "profile": "gpu_full",
@@ -8,6 +8,7 @@
     "fold": 0,
     "num_folds": 5,
     "primary_strength": "medium",
+    "ranking_version": "within_family_and_family_winners_v3",
     "enhancement_grids": {
       "gamma": [
         {
@@ -882,7 +883,7 @@
       "LOLv2_Synthetic/train/r1cde4afbt.png",
       "LOLv2_Synthetic/train/r1ddc0c98t.png"
     ],
-    "selection_rule": "mean rank across PSNR (higher), SSIM (higher), LPIPS (lower); PSNR tie-break"
+    "selection_rule": "within-family mean rank across PSNR (higher), SSIM (higher), LPIPS (lower) for parameters; global mean rank among family winners for filter comparison"
   },
   "tuning_sample_count": 48,
   "tuning_sample_ids": [
@@ -945,8 +946,40 @@
       "psnr_mean": 16.409543788358267,
       "ssim_mean": 0.6558198841909567,
       "lpips_mean": 0.3324275934137404,
-      "mean_rank": 3.3333333333333335,
-      "params_path": "params\\gamma\\dark.json"
+      "within_family_rank_psnr": 3.0,
+      "within_family_rank_ssim": 1.0,
+      "within_family_rank_lpips": 6.0,
+      "within_family_mean_rank": 3.3333333333333335,
+      "params_path": "params\\gamma\\dark.json",
+      "global_rank_psnr": 1.0,
+      "global_rank_ssim": 1.0,
+      "global_rank_lpips": 2.0,
+      "global_mean_rank": 1.3333333333333333,
+      "is_selected": true,
+      "rank_scope": "among_family_winners"
+    },
+    {
+      "family": "lime",
+      "condition": "dark",
+      "params": {
+        "eps": 0.001,
+        "gamma": 0.6,
+        "radius": 75
+      },
+      "psnr_mean": 16.062080868449623,
+      "ssim_mean": 0.6271405382237086,
+      "lpips_mean": 0.311403753546377,
+      "within_family_rank_psnr": 5.0,
+      "within_family_rank_ssim": 7.0,
+      "within_family_rank_lpips": 4.0,
+      "within_family_mean_rank": 5.333333333333333,
+      "params_path": "params\\lime\\dark.json",
+      "global_rank_psnr": 2.0,
+      "global_rank_ssim": 2.0,
+      "global_rank_lpips": 1.0,
+      "global_mean_rank": 1.6666666666666667,
+      "is_selected": false,
+      "rank_scope": "among_family_winners"
     },
     {
       "family": "histeq",
@@ -955,8 +988,17 @@
       "psnr_mean": 15.70033496617775,
       "ssim_mean": 0.579340094467625,
       "lpips_mean": 0.4355445010587573,
-      "mean_rank": 1.0,
-      "params_path": "params\\histeq\\dark.json"
+      "within_family_rank_psnr": 1.0,
+      "within_family_rank_ssim": 1.0,
+      "within_family_rank_lpips": 1.0,
+      "within_family_mean_rank": 1.0,
+      "params_path": "params\\histeq\\dark.json",
+      "global_rank_psnr": 3.0,
+      "global_rank_ssim": 3.0,
+      "global_rank_lpips": 3.0,
+      "global_mean_rank": 3.0,
+      "is_selected": false,
+      "rank_scope": "among_family_winners"
     },
     {
       "family": "clahe",
@@ -968,8 +1010,17 @@
       "psnr_mean": 12.940276927928188,
       "ssim_mean": 0.5209998838448276,
       "lpips_mean": 0.4426406724378466,
-      "mean_rank": 4.0,
-      "params_path": "params\\clahe\\dark.json"
+      "within_family_rank_psnr": 3.0,
+      "within_family_rank_ssim": 1.0,
+      "within_family_rank_lpips": 8.0,
+      "within_family_mean_rank": 4.0,
+      "params_path": "params\\clahe\\dark.json",
+      "global_rank_psnr": 4.0,
+      "global_rank_ssim": 4.0,
+      "global_rank_lpips": 4.0,
+      "global_mean_rank": 4.0,
+      "is_selected": false,
+      "rank_scope": "among_family_winners"
     },
     {
       "family": "retinex",
@@ -983,25 +1034,20 @@
           300.0
         ]
       },
-      "psnr_mean": 11.097647852304549,
+      "psnr_mean": 11.097647852304547,
       "ssim_mean": 0.5105728117438654,
       "lpips_mean": 0.4989055407543977,
-      "mean_rank": 1.6666666666666667,
-      "params_path": "params\\retinex\\dark.json"
-    },
-    {
-      "family": "lime",
-      "condition": "dark",
-      "params": {
-        "eps": 0.001,
-        "gamma": 0.6,
-        "radius": 75
-      },
-      "psnr_mean": 16.062080868449623,
-      "ssim_mean": 0.6271405382237086,
-      "lpips_mean": 0.311403753546377,
-      "mean_rank": 5.333333333333333,
-      "params_path": "params\\lime\\dark.json"
+      "within_family_rank_psnr": 1.0,
+      "within_family_rank_ssim": 1.0,
+      "within_family_rank_lpips": 3.0,
+      "within_family_mean_rank": 1.6666666666666667,
+      "params_path": "params\\retinex\\dark.json",
+      "global_rank_psnr": 5.0,
+      "global_rank_ssim": 5.0,
+      "global_rank_lpips": 5.0,
+      "global_mean_rank": 5.0,
+      "is_selected": false,
+      "rank_scope": "among_family_winners"
     },
     {
       "family": "msrcr",
@@ -1018,37 +1064,43 @@
         ]
       },
       "psnr_mean": 11.075326207735502,
-      "ssim_mean": 0.43864219069170457,
+      "ssim_mean": 0.4386421906917045,
       "lpips_mean": 0.6076004784554243,
-      "mean_rank": 1.0,
-      "params_path": "params\\msrcr\\dark.json"
+      "within_family_rank_psnr": 1.0,
+      "within_family_rank_ssim": 1.0,
+      "within_family_rank_lpips": 1.0,
+      "within_family_mean_rank": 1.0,
+      "params_path": "params\\msrcr\\dark.json",
+      "global_rank_psnr": 6.0,
+      "global_rank_ssim": 6.0,
+      "global_rank_lpips": 6.0,
+      "global_mean_rank": 6.0,
+      "is_selected": false,
+      "rank_scope": "among_family_winners"
     }
   ],
   "selected_denoising": [
     {
-      "family": "gaussian",
+      "family": "bm3d",
       "condition": "noisy_only_medium",
       "params": {
-        "kernel_size": 0,
-        "sigma": 1.2
+        "profile": "np",
+        "sigma": 0.105
       },
-      "psnr_mean": 26.49339922972424,
-      "ssim_mean": 0.7016943333049616,
-      "lpips_mean": 0.4502466370662053,
-      "mean_rank": 4.666666666666667,
-      "params_path": "params\\gaussian\\noisy_only_medium.json"
-    },
-    {
-      "family": "median",
-      "condition": "noisy_only_medium",
-      "params": {
-        "kernel_size": 7
-      },
-      "psnr_mean": 25.19546132352505,
-      "ssim_mean": 0.6442886578540007,
-      "lpips_mean": 0.5153357864667972,
-      "mean_rank": 2.0,
-      "params_path": "params\\median\\noisy_only_medium.json"
+      "psnr_mean": 30.044495466984102,
+      "ssim_mean": 0.883021937062343,
+      "lpips_mean": 0.2828568071126938,
+      "within_family_rank_psnr": 1.0,
+      "within_family_rank_ssim": 1.0,
+      "within_family_rank_lpips": 4.0,
+      "within_family_mean_rank": 2.0,
+      "params_path": "params\\bm3d\\noisy_only_medium.json",
+      "global_rank_psnr": 1.0,
+      "global_rank_ssim": 1.0,
+      "global_rank_lpips": 1.0,
+      "global_mean_rank": 1.0,
+      "is_selected": true,
+      "rank_scope": "among_family_winners"
     },
     {
       "family": "bilateral",
@@ -1061,8 +1113,39 @@
       "psnr_mean": 26.881369570973494,
       "ssim_mean": 0.6601369809359312,
       "lpips_mean": 0.4311220208182931,
-      "mean_rank": 1.0,
-      "params_path": "params\\bilateral\\noisy_only_medium.json"
+      "within_family_rank_psnr": 1.0,
+      "within_family_rank_ssim": 1.0,
+      "within_family_rank_lpips": 1.0,
+      "within_family_mean_rank": 1.0,
+      "params_path": "params\\bilateral\\noisy_only_medium.json",
+      "global_rank_psnr": 2.0,
+      "global_rank_ssim": 4.0,
+      "global_rank_lpips": 2.0,
+      "global_mean_rank": 2.6666666666666665,
+      "is_selected": false,
+      "rank_scope": "among_family_winners"
+    },
+    {
+      "family": "gaussian",
+      "condition": "noisy_only_medium",
+      "params": {
+        "kernel_size": 0,
+        "sigma": 1.2
+      },
+      "psnr_mean": 26.49339922972424,
+      "ssim_mean": 0.7016943333049616,
+      "lpips_mean": 0.4502466370662053,
+      "within_family_rank_psnr": 7.0,
+      "within_family_rank_ssim": 6.0,
+      "within_family_rank_lpips": 1.0,
+      "within_family_mean_rank": 4.666666666666667,
+      "params_path": "params\\gaussian\\noisy_only_medium.json",
+      "global_rank_psnr": 3.0,
+      "global_rank_ssim": 3.0,
+      "global_rank_lpips": 3.0,
+      "global_mean_rank": 3.0,
+      "is_selected": false,
+      "rank_scope": "among_family_winners"
     },
     {
       "family": "nlm",
@@ -1076,21 +1159,38 @@
       "psnr_mean": 25.42353172313823,
       "ssim_mean": 0.7156123419602712,
       "lpips_mean": 0.4620112447688977,
-      "mean_rank": 2.6666666666666665,
-      "params_path": "params\\nlm\\noisy_only_medium.json"
+      "within_family_rank_psnr": 1.0,
+      "within_family_rank_ssim": 2.0,
+      "within_family_rank_lpips": 5.0,
+      "within_family_mean_rank": 2.6666666666666665,
+      "params_path": "params\\nlm\\noisy_only_medium.json",
+      "global_rank_psnr": 4.0,
+      "global_rank_ssim": 2.0,
+      "global_rank_lpips": 4.0,
+      "global_mean_rank": 3.3333333333333335,
+      "is_selected": false,
+      "rank_scope": "among_family_winners"
     },
     {
-      "family": "bm3d",
+      "family": "median",
       "condition": "noisy_only_medium",
       "params": {
-        "profile": "np",
-        "sigma": 0.105
+        "kernel_size": 7
       },
-      "psnr_mean": 30.044495466984102,
-      "ssim_mean": 0.883021937062343,
-      "lpips_mean": 0.2828568071126938,
-      "mean_rank": 2.0,
-      "params_path": "params\\bm3d\\noisy_only_medium.json"
+      "psnr_mean": 25.19546132352505,
+      "ssim_mean": 0.6442886578540007,
+      "lpips_mean": 0.5153357864667972,
+      "within_family_rank_psnr": 2.0,
+      "within_family_rank_ssim": 1.0,
+      "within_family_rank_lpips": 3.0,
+      "within_family_mean_rank": 2.0,
+      "params_path": "params\\median\\noisy_only_medium.json",
+      "global_rank_psnr": 5.0,
+      "global_rank_ssim": 5.0,
+      "global_rank_lpips": 5.0,
+      "global_mean_rank": 5.0,
+      "is_selected": false,
+      "rank_scope": "among_family_winners"
     }
   ],
   "results_files": {

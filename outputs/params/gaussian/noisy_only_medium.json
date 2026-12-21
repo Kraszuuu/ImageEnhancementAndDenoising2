@@ -15,10 +15,14 @@
     "ssim_std": 0.0373875612286456,
     "lpips_mean": 0.4502466370662053,
     "lpips_std": 0.0412020286115674,
-    "mean_rank": 4.666666666666667,
+    "within_family_rank_psnr": 7.0,
+    "within_family_rank_ssim": 6.0,
+    "within_family_rank_lpips": 1.0,
+    "within_family_mean_rank": 4.666666666666667,
+    "rank_scope": "within_family",
     "n_images": 48
   },
-  "selection_rule": "mean rank across PSNR, SSIM, LPIPS; PSNR tie-break",
+  "selection_rule": "within-family mean rank across PSNR, SSIM, LPIPS; PSNR tie-break",
   "candidates_tested": 16,
   "profile": "gpu_full",
   "seed": 912600230

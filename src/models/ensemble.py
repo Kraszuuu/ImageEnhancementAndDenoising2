@@ -52,6 +52,17 @@ def load_fold_model(checkpoint_path: str | Path, device) -> torch.nn.Module:
     return model.to(device).eval()
 
 
+def _resolve_fold_checkpoint(ensemble_path: Path, relative: str | Path) -> Path:
+    relative_path = Path(relative)
+    if relative_path.is_absolute():
+        return relative_path
+    for base in (ensemble_path.parent, *ensemble_path.parent.parents):
+        candidate = base / relative_path
+        if candidate.exists():
+            return candidate
+    return CHECKPOINTS.parent / relative_path
+
+
 def load_ensemble(
     network: str,
     device=None,
@@ -72,7 +83,7 @@ def load_ensemble(
         )
     models = []
     for relative in metadata["fold_checkpoints"]:
-        checkpoint_path = path.parent.parent.parent / relative
+        checkpoint_path = _resolve_fold_checkpoint(path, relative)
         if not checkpoint_path.exists():
             raise FileNotFoundError(f"Missing fold checkpoint: {checkpoint_path}")
         models.append(load_fold_model(checkpoint_path, device))

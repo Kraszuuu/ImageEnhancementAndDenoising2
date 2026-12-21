@@ -1,6 +1,6 @@
 {
   "status": "complete",
-  "config_hash": "e3ed56beab9af791",
+  "config_hash": "6d14b036482ca8ee",
   "config": {
     "seed": 912600230,
     "profile": "gpu_full",
@@ -8,6 +8,7 @@
     "fold": 0,
     "num_folds": 5,
     "primary_strength": "medium",
+    "ranking_version": "within_family_and_family_winners_v3",
     "enhancement_grids": {
       "gamma": [
         {
@@ -882,7 +883,7 @@
       "LOLv2_Synthetic/train/r1cde4afbt.png",
       "LOLv2_Synthetic/train/r1ddc0c98t.png"
     ],
-    "selection_rule": "mean rank across PSNR (higher), SSIM (higher), LPIPS (lower); PSNR tie-break"
+    "selection_rule": "within-family mean rank across PSNR (higher), SSIM (higher), LPIPS (lower) for parameters; global mean rank among family winners for filter comparison"
   },
   "tuning_sample_count": 48,
   "tuning_sample_ids": [

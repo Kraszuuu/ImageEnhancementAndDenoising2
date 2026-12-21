@@ -18,14 +18,18 @@
   "validation": {
     "psnr_mean": 11.075326207735502,
     "psnr_std": 2.331511269868336,
-    "ssim_mean": 0.43864219069170457,
+    "ssim_mean": 0.4386421906917045,
     "ssim_std": 0.2174732236821807,
     "lpips_mean": 0.6076004784554243,
-    "lpips_std": 0.17140074566293187,
-    "mean_rank": 1.0,
+    "lpips_std": 0.1714007456629318,
+    "within_family_rank_psnr": 1.0,
+    "within_family_rank_ssim": 1.0,
+    "within_family_rank_lpips": 1.0,
+    "within_family_mean_rank": 1.0,
+    "rank_scope": "within_family",
     "n_images": 48
   },
-  "selection_rule": "mean rank across PSNR, SSIM, LPIPS; PSNR tie-break",
+  "selection_rule": "within-family mean rank across PSNR, SSIM, LPIPS; PSNR tie-break",
   "candidates_tested": 15,
   "profile": "gpu_full",
   "seed": 912600230
