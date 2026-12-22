@@ -17,6 +17,7 @@ from src.config import (
     FIGURES,
     PARAMS,
     PRIMARY_STRENGTH,
+    STRENGTHS,
 )
 from src.data.prepare_dataset import load_prepared_manifest, resolve_dataset_path
 from src.filters.denoising import apply_denoising
@@ -376,6 +377,18 @@ STAGE_V_SCENARIO_ORDER = (
     "V3_brighten_then_denoise",
     "V4_denoise_then_brighten",
 )
+STAGE_V_ROBUSTNESS_SCENARIO_ORDER = (
+    "V2_denoising_only",
+    "V3_brighten_then_denoise",
+    "V4_denoise_then_brighten",
+)
+STAGE_V_ROBUSTNESS_ORDER = (*STRENGTHS, "mixed")
+STAGE_V_ROBUSTNESS_LABELS = {
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "mixed": "Mixed",
+}
 
 
 def _stage_v_paths():
@@ -509,6 +522,135 @@ def stage_v_overall_table() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def _stage_v_robustness_frame(scenario_id: str) -> pd.DataFrame:
+    from src.config import RESULTS
+
+    path = RESULTS / "stage_V" / f"{scenario_id}_robustness_aggregate.csv"
+    if not path.exists():
+        raise FileNotFoundError(f"Missing Stage V robustness results: {path}")
+    return pd.read_csv(path)
+
+
+def stage_v_robustness_metric_table(
+    scenario_id: str,
+    metric: str = "psnr",
+    dataset_source: str = "overall",
+    formatted: bool = True,
+) -> pd.DataFrame:
+    """Return method-by-strength Stage V robustness table for one metric."""
+    if metric not in ("psnr", "ssim", "lpips"):
+        raise ValueError(f"Unknown metric: {metric}")
+    frame = _stage_v_robustness_frame(scenario_id)
+    subset = frame.loc[frame["dataset_source"] == dataset_source].copy()
+    if subset.empty:
+        raise ValueError(
+            f"No Stage V robustness rows for {scenario_id}/{dataset_source}"
+        )
+    method_order = (
+        subset.drop_duplicates("method_label")
+        .sort_values("method_order")["method_label"]
+        .tolist()
+    )
+    strengths = [
+        strength
+        for strength in STAGE_V_ROBUSTNESS_ORDER
+        if strength in subset["noise_strength"].unique()
+    ]
+    pivot_mean = subset.pivot(
+        index="method_label", columns="noise_strength", values=f"{metric}_mean"
+    )
+    pivot_std = subset.pivot(
+        index="method_label", columns="noise_strength", values=f"{metric}_std"
+    )
+    pivot_mean = pivot_mean.reindex(index=method_order, columns=strengths)
+    pivot_std = pivot_std.reindex(index=method_order, columns=strengths)
+    if not formatted:
+        result = pivot_mean.reset_index()
+        result.columns = [
+            "Method"
+            if col == "method_label"
+            else STAGE_V_ROBUSTNESS_LABELS.get(col, col)
+            for col in result.columns
+        ]
+        return result
+    decimals = 4 if metric == "ssim" else 3
+    rows = []
+    for method in method_order:
+        row = {"Method": method}
+        for strength in strengths:
+            label = STAGE_V_ROBUSTNESS_LABELS.get(strength, strength)
+            row[label] = (
+                f"{pivot_mean.loc[method, strength]:.{decimals}f} +- "
+                f"{pivot_std.loc[method, strength]:.{decimals}f}"
+            )
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def stage_v_robustness_worst_table(
+    scenario_id: str,
+    dataset_source: str = "overall",
+) -> pd.DataFrame:
+    """Return formatted worst-strength metrics for each Stage V robustness method."""
+    from src.config import RESULTS
+
+    path = RESULTS / "stage_V" / f"{scenario_id}_robustness_worst.csv"
+    if not path.exists():
+        raise FileNotFoundError(f"Missing Stage V robustness worst results: {path}")
+    frame = pd.read_csv(path)
+    subset = frame.loc[frame["dataset_source"] == dataset_source].copy()
+    subset = subset.sort_values("method_order")
+    rows = []
+    for _, row in subset.iterrows():
+        rows.append(
+            {
+                "Method": row["method_label"],
+                "Group": row["group"],
+                "Worst PSNR": f"{row['worst_psnr_mean']:.3f} ({row['worst_psnr_strength']})",
+                "Worst SSIM": f"{row['worst_ssim_mean']:.4f} ({row['worst_ssim_strength']})",
+                "Worst LPIPS": f"{row['worst_lpips_mean']:.4f} ({row['worst_lpips_strength']})",
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def stage_v_robustness_overall_table(
+    dataset_source: str = "overall",
+    noise_strength: str = "mixed",
+) -> pd.DataFrame:
+    """Return formatted cross-scenario Stage V robustness metrics table."""
+    from src.config import RESULTS
+
+    path = RESULTS / "stage_V" / "all_methods_robustness.csv"
+    if not path.exists():
+        raise FileNotFoundError(f"Missing Stage V robustness overall results: {path}")
+    frame = pd.read_csv(path)
+    subset = frame.loc[
+        (frame["dataset_source"] == dataset_source)
+        & (frame["noise_strength"] == noise_strength)
+    ].copy()
+    scenario_order = {
+        scenario: index for index, scenario in enumerate(STAGE_V_ROBUSTNESS_SCENARIO_ORDER)
+    }
+    subset["_scenario_order"] = subset["scenario"].map(scenario_order)
+    subset = subset.sort_values(["_scenario_order", "method_order"])
+    rows = []
+    for _, row in subset.iterrows():
+        rows.append(
+            {
+                "Scenario": row["scenario"],
+                "Method": row["method_label"],
+                "Group": row["group"],
+                "Noise": row["noise_strength"],
+                "PSNR": f"{row['psnr_mean']:.3f} +- {row['psnr_std']:.3f}",
+                "SSIM": f"{row['ssim_mean']:.4f} +- {row['ssim_std']:.4f}",
+                "LPIPS": f"{row['lpips_mean']:.4f} +- {row['lpips_std']:.4f}",
+                "Inference ms": f"{row['inference_ms']:.2f}",
+            }
+        )
+    return pd.DataFrame(rows)
+
+
 def plot_stage_v_metrics(scenario_id: str) -> Path:
     """Plot overall PSNR vs LPIPS scatter for one Stage V scenario."""
     from src.config import RESULTS
@@ -624,9 +766,135 @@ def plot_stage_v_qualitative(scenario_id: str) -> Path:
     return output_path
 
 
+def _robustness_method_ids(scenario_id: str, per_group: int = 2) -> list[str]:
+    frame = _stage_v_robustness_frame(scenario_id)
+    overall = frame.loc[
+        (frame["dataset_source"] == "overall")
+        & (frame["noise_strength"] == "mixed")
+    ].copy()
+    selected: list[str] = []
+    for group in ("classical", "pipeline", "network"):
+        subset = overall.loc[overall["group"] == group].copy()
+        if subset.empty:
+            continue
+        subset["_rank_psnr"] = subset["psnr_mean"].rank(ascending=False, method="min")
+        subset["_rank_ssim"] = subset["ssim_mean"].rank(ascending=False, method="min")
+        subset["_rank_lpips"] = subset["lpips_mean"].rank(ascending=True, method="min")
+        subset["_mean_rank"] = subset[
+            ["_rank_psnr", "_rank_ssim", "_rank_lpips"]
+        ].mean(axis=1)
+        subset = subset.sort_values(
+            ["_mean_rank", "psnr_mean", "method_order"],
+            ascending=[True, False, True],
+        )
+        selected.extend(subset["method"].head(per_group).tolist())
+    return selected
+
+
+def plot_stage_v_robustness(scenario_id: str) -> Path:
+    """Plot Stage V LPIPS against PSNR across low/medium/high and mixed cases."""
+    frame = _stage_v_robustness_frame(scenario_id)
+    selected_ids = set(_robustness_method_ids(scenario_id, per_group=2))
+    overall = frame.loc[frame["dataset_source"] == "overall"].copy()
+    strength_markers = {
+        "low": "^",
+        "medium": "s",
+        "high": "p",
+        "mixed": "o",
+    }
+    palette = plt.get_cmap("tab10").colors
+    fig, axis = plt.subplots(figsize=(10.0, 6.2))
+    method_handles = []
+    ordered_methods = sorted(
+        selected_ids,
+        key=lambda method_id: int(
+            overall.loc[overall["method"] == method_id, "method_order"].iloc[0]
+        ),
+    )
+    for index, method in enumerate(ordered_methods):
+        method_frame = overall.loc[overall["method"] == method]
+        first = method_frame.iloc[0]
+        color = palette[index % len(palette)]
+        method_handles.append(
+            plt.Line2D(
+                [0],
+                [0],
+                color=color,
+                marker="o",
+                linestyle="None",
+                markersize=7,
+                label=str(first["short_label"]),
+            )
+        )
+        by_strength = method_frame.set_index("noise_strength")
+        for strength in STAGE_V_ROBUSTNESS_ORDER:
+            if strength not in by_strength.index:
+                continue
+            row = by_strength.loc[strength]
+            axis.scatter(
+                [float(row["psnr_mean"])],
+                [float(row["lpips_mean"])],
+                marker=strength_markers[strength],
+                s=70,
+                color=color,
+                edgecolors="white",
+                linewidths=0.5,
+                alpha=0.95,
+                zorder=3,
+            )
+    strength_handles = [
+        plt.Line2D(
+            [0],
+            [0],
+            color="0.25",
+            marker=strength_markers[strength],
+            linestyle="None",
+            markersize=8,
+            label=STAGE_V_ROBUSTNESS_LABELS.get(strength, strength),
+        )
+        for strength in STAGE_V_ROBUSTNESS_ORDER
+    ]
+    axis.set_xlabel("PSNR (dB, higher is better)")
+    axis.set_ylabel("LPIPS (lower is better)")
+    axis.grid(alpha=0.25)
+    axis.set_title(f"Stage V {scenario_id}: robustness across noise strengths")
+    method_legend = axis.legend(
+        handles=method_handles,
+        title="Method",
+        loc="upper right",
+        fontsize=7,
+        title_fontsize=8,
+        framealpha=0.9,
+    )
+    axis.add_artist(method_legend)
+    axis.legend(
+        handles=strength_handles,
+        title="Noise strength",
+        loc="lower left",
+        fontsize=7,
+        title_fontsize=8,
+        framealpha=0.9,
+    )
+    output_dir = ensure_dir(FIGURES / "stage_V")
+    output_path = output_dir / f"{scenario_id}_robustness.png"
+    fig.tight_layout()
+    fig.savefig(output_path, dpi=130, bbox_inches="tight")
+    plt.close(fig)
+    return output_path
+
+
 def plot_stage_v_scenario(scenario_id: str) -> list[Path]:
     """Generate both Stage V figures for one scenario."""
     return [plot_stage_v_metrics(scenario_id), plot_stage_v_qualitative(scenario_id)]
+
+
+def stage_v_robustness_figure_paths(scenario_id: str) -> list[Path]:
+    """Return existing Stage V robustness figure path for notebook display."""
+    output_path = FIGURES / "stage_V" / f"{scenario_id}_robustness.png"
+    if not output_path.exists():
+        raise FileNotFoundError(f"Missing Stage V robustness figure: {output_path}")
+    return [output_path]
+
 
 def stage_v_figure_paths(scenario_id: str) -> list[Path]:
     """Return existing Stage V figure paths for notebook display."""

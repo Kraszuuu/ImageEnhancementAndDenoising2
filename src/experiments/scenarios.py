@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import time
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -21,6 +23,7 @@ from src.config import (
     RESULTS,
     ROOT,
     SEED,
+    STRENGTHS,
 )
 from src.data.prepare_dataset import get_input_column, load_prepared_manifest, resolve_dataset_path
 from src.filters.denoising import apply_denoising
@@ -51,6 +54,9 @@ STAGE_V_SUMMARY_PATH = STAGE_V_DIR / "summary.json"
 PIPELINE_TUNING_SUMMARY_PATH = STAGE_V_DIR / "pipeline_tuning_summary.json"
 PIPELINE_TUNING_CSV_PATH = STAGE_V_DIR / "pipeline_tuning.csv"
 ALL_METHODS_OVERALL_PATH = STAGE_V_DIR / "all_methods_overall.csv"
+ALL_METHODS_ROBUSTNESS_PATH = STAGE_V_DIR / "all_methods_robustness.csv"
+ALL_METHODS_ROBUSTNESS_WORST_PATH = STAGE_V_DIR / "all_methods_robustness_worst.csv"
+ROBUSTNESS_SUMMARY_PATH = STAGE_V_DIR / "robustness_summary.json"
 METADATA_PATH = STAGE_V_DIR / "metadata.json"
 
 PIPELINE_FAMILY_TOP_K = 2
@@ -58,9 +64,20 @@ PIPELINE_PARAM_TOP_K = 2
 PIPELINE_TUNING_MAX_IMAGES = 12
 TIMING_WARMUP = 1
 TIMING_REPEATS = 5
+MIXED_STRENGTH = "mixed"
+ROBUSTNESS_STRENGTHS = tuple(strength for strength in STRENGTHS if strength != PRIMARY_STRENGTH)
+ROBUSTNESS_STRENGTH_ORDER = (*STRENGTHS, MIXED_STRENGTH)
+ROBUSTNESS_PARALLEL_THRESHOLD_S = 30.0
+ROBUSTNESS_BM3D_THREADS = 1
+NETWORK_EVAL_BATCH_SIZE = 4
 
 SCENARIO_ORDER = (
     "V1_brightening_only",
+    "V2_denoising_only",
+    "V3_brighten_then_denoise",
+    "V4_denoise_then_brighten",
+)
+ROBUSTNESS_SCENARIO_ORDER = (
     "V2_denoising_only",
     "V3_brighten_then_denoise",
     "V4_denoise_then_brighten",
@@ -630,6 +647,16 @@ def _make_network_callable(network: str, candidate: str, device, use_amp: bool):
     return run
 
 
+def _make_network_batch_callable(network: str, candidate: str, device, use_amp: bool):
+    def run_batch(images: list[np.ndarray]) -> list[np.ndarray]:
+        ensemble = _get_ensemble(network, candidate, device)
+        return ensemble.predict_many(
+            images, use_amp=use_amp, batch_size=NETWORK_EVAL_BATCH_SIZE
+        )
+
+    return run_batch
+
+
 def build_scenario_methods(
     scenario_id: str,
     profile: dict | None = None,
@@ -719,6 +746,9 @@ def build_scenario_methods(
                     "family": network,
                     "details": _network_details(network, candidate),
                     "callable": _make_network_callable(network, candidate, device, use_amp),
+                    "batch_callable": _make_network_batch_callable(
+                        network, candidate, device, use_amp
+                    ),
                 }
             )
         else:
@@ -732,9 +762,22 @@ def build_scenario_methods(
             second_callable = _make_network_callable(
                 second_network, candidate, device, use_amp
             )
+            first_batch_callable = _make_network_batch_callable(
+                first_network, candidate, device, use_amp
+            )
+            second_batch_callable = _make_network_batch_callable(
+                second_network, candidate, device, use_amp
+            )
 
             def run_cascade(image: np.ndarray, first=first_callable, second=second_callable):
                 return second(first(image))
+
+            def run_cascade_batch(
+                images: list[np.ndarray],
+                first=first_batch_callable,
+                second=second_batch_callable,
+            ):
+                return second(first(images))
 
             methods.append(
                 {
@@ -756,6 +799,7 @@ def build_scenario_methods(
                         ],
                     },
                     "callable": run_cascade,
+                    "batch_callable": run_cascade_batch,
                 }
             )
     return methods
@@ -814,32 +858,46 @@ def _aggregate_method_rows(
     return pd.DataFrame(aggregate_rows)
 
 
+def _method_cache_paths(
+    scenario_id: str,
+    method: dict,
+    noise_strength: str = PRIMARY_STRENGTH,
+) -> tuple[Path, Path]:
+    if noise_strength == PRIMARY_STRENGTH:
+        stem = f"{scenario_id}__{method['method']}"
+    else:
+        stem = f"{scenario_id}__{noise_strength}__{method['method']}"
+    return METHOD_CACHE_DIR / f"{stem}.csv", METHOD_CACHE_DIR / f"{stem}.json"
+
+
 def _method_cache_signature(
     scenario_id: str,
     method: dict,
     profile: dict,
     test_rows: pd.DataFrame,
+    noise_strength: str = PRIMARY_STRENGTH,
 ) -> str:
-    return config_hash(
-        {
-            "scenario": scenario_id,
-            "method": _method_public_info(method),
-            "profile": profile["name"],
-            "seed": SEED,
-            "test_ids": test_rows["image_id"].tolist(),
-            "timing_warmup": TIMING_WARMUP,
-            "timing_repeats": TIMING_REPEATS,
-        }
-    )
+    payload = {
+        "scenario": scenario_id,
+        "method": _method_public_info(method),
+        "profile": profile["name"],
+        "seed": SEED,
+        "test_ids": test_rows["image_id"].tolist(),
+        "timing_warmup": TIMING_WARMUP,
+        "timing_repeats": TIMING_REPEATS,
+    }
+    if noise_strength != PRIMARY_STRENGTH:
+        payload["noise_strength"] = noise_strength
+    return config_hash(payload)
 
 
 def _load_cached_method(
     scenario_id: str,
     method: dict,
     signature: str,
+    noise_strength: str = PRIMARY_STRENGTH,
 ) -> tuple[pd.DataFrame, dict] | None:
-    csv_path = METHOD_CACHE_DIR / f"{scenario_id}__{method['method']}.csv"
-    meta_path = METHOD_CACHE_DIR / f"{scenario_id}__{method['method']}.json"
+    csv_path, meta_path = _method_cache_paths(scenario_id, method, noise_strength)
     if not csv_path.exists() or not meta_path.exists():
         return None
     meta = load_json(meta_path)
@@ -856,20 +914,288 @@ def _save_cached_method(
     signature: str,
     frame: pd.DataFrame,
     timing: dict,
+    noise_strength: str = PRIMARY_STRENGTH,
 ) -> None:
     ensure_dir(METHOD_CACHE_DIR)
-    csv_path = METHOD_CACHE_DIR / f"{scenario_id}__{method['method']}.csv"
-    meta_path = METHOD_CACHE_DIR / f"{scenario_id}__{method['method']}.json"
+    csv_path, meta_path = _method_cache_paths(scenario_id, method, noise_strength)
     frame.to_csv(csv_path, index=False)
     save_json(
         {
             "signature": signature,
             "scenario": scenario_id,
             "method": method["method"],
+            "noise_strength": noise_strength,
             "timing": timing,
         },
         meta_path,
     )
+
+
+def _worker_filter_params(filter_name: str, params: dict) -> dict:
+    if filter_name == "bm3d":
+        return {**params, "num_threads": ROBUSTNESS_BM3D_THREADS}
+    return params
+
+
+def _classical_prediction_spec(method: dict) -> dict | None:
+    details = method.get("details", {})
+    method_type = details.get("method_type")
+    if method_type == "classical_filter":
+        return {
+            "method_type": method_type,
+            "kind": details["kind"],
+            "filter": details["filter"],
+            "params": _worker_filter_params(details["filter"], details["params"]),
+        }
+    if method_type == "classical_pipeline":
+        return {
+            "method_type": method_type,
+            "steps": [
+                {
+                    "kind": step["kind"],
+                    "filter": step["filter"],
+                    "params": _worker_filter_params(step["filter"], step["params"]),
+                }
+                for step in details["steps"]
+            ],
+        }
+    return None
+
+
+def _worker_predict_filter(task: tuple[dict, str]) -> np.ndarray:
+    spec, input_path = task
+    image = load_image_rgb(input_path)
+    if spec["method_type"] == "classical_filter":
+        return _apply_filter(spec["kind"], spec["filter"], image, spec["params"])
+    if spec["method_type"] == "classical_pipeline":
+        output = image
+        for step in spec["steps"]:
+            output = _apply_filter(step["kind"], step["filter"], output, step["params"])
+        return output
+    raise ValueError(f"Unsupported prediction spec: {spec['method_type']}")
+
+
+def _parallel_worker_count(task_count: int) -> int:
+    override = os.environ.get("STAGE_V_ROBUSTNESS_WORKERS")
+    if override:
+        requested = max(1, int(override))
+    else:
+        requested = min(20, os.cpu_count() or 1)
+    return max(1, min(requested, task_count))
+
+
+def _should_parallelize_method(
+    method: dict,
+    timings_override: dict[str, dict] | None,
+    n_images: int,
+) -> bool:
+    if method.get("batch_callable") or _classical_prediction_spec(method) is None:
+        return False
+    if not timings_override or method["method"] not in timings_override:
+        return False
+    if n_images < 4:
+        return False
+    estimated_seconds = (
+        float(timings_override[method["method"]]["time_ms"]) * n_images / 1000.0
+    )
+    return estimated_seconds > ROBUSTNESS_PARALLEL_THRESHOLD_S
+
+
+def _predict_method(
+    scenario_id: str,
+    method: dict,
+    input_images: list[np.ndarray],
+    input_paths: list[Path],
+    timings_override: dict[str, dict] | None,
+    executor: ProcessPoolExecutor | None,
+) -> tuple[list[np.ndarray], ProcessPoolExecutor | None]:
+    if method.get("batch_callable"):
+        logger.info(
+            "Stage V %s/%s batched inference for %d images",
+            scenario_id,
+            method["method"],
+            len(input_images),
+        )
+        return method["batch_callable"](input_images), executor
+    if _should_parallelize_method(method, timings_override, len(input_images)):
+        spec = _classical_prediction_spec(method)
+        if executor is None:
+            executor = ProcessPoolExecutor(max_workers=_parallel_worker_count(len(input_images)))
+        logger.info(
+            "Stage V %s/%s parallel inference for %d images",
+            scenario_id,
+            method["method"],
+            len(input_images),
+        )
+        try:
+            predictions = list(
+                executor.map(
+                    _worker_predict_filter,
+                    [(spec, path) for path in input_paths],
+                    chunksize=1,
+                )
+            )
+            return predictions, executor
+        except Exception as error:  # pragma: no cover - fallback for process issues
+            logger.warning(
+                "Parallel evaluation failed for %s/%s; falling back to sequential: %s",
+                scenario_id,
+                method["method"],
+                error,
+            )
+            executor.shutdown(wait=False, cancel_futures=True)
+            executor = None
+    predictions = []
+    for index, image in enumerate(input_images):
+        predictions.append(method["callable"](image))
+        if (index + 1) % 25 == 0 or index + 1 == len(input_images):
+            logger.info(
+                "Stage V %s/%s prediction %d/%d",
+                scenario_id,
+                method["method"],
+                index + 1,
+                len(input_images),
+            )
+    return predictions, executor
+
+
+def _evaluate_methods(
+    scenario_id: str,
+    test_rows: pd.DataFrame,
+    methods: list[dict],
+    input_images: list[np.ndarray],
+    input_paths: list[Path],
+    target_images: list[np.ndarray],
+    profile: dict,
+    noise_strength: str = PRIMARY_STRENGTH,
+    timings_override: dict[str, dict] | None = None,
+    force: bool = False,
+) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, dict]]:
+    device = get_device(profile["device"])
+    records: list[dict] = []
+    timings: dict[str, dict] = {}
+    executor: ProcessPoolExecutor | None = None
+    try:
+        for method in methods:
+            signature = _method_cache_signature(
+                scenario_id, method, profile, test_rows, noise_strength
+            )
+            cached = None if force else _load_cached_method(
+                scenario_id, method, signature, noise_strength
+            )
+            if cached is not None:
+                frame, timing = cached
+                logger.info(
+                    "Stage V %s/%s/%s loaded from method cache",
+                    scenario_id,
+                    noise_strength,
+                    method["method"],
+                )
+            else:
+                logger.info(
+                    "Stage V %s/%s/%s evaluating %d images",
+                    scenario_id,
+                    noise_strength,
+                    method["method"],
+                    len(test_rows),
+                )
+                predictions, executor = _predict_method(
+                    scenario_id,
+                    method,
+                    input_images,
+                    input_paths,
+                    timings_override,
+                    executor,
+                )
+                psnr_values = [
+                    psnr(pred, target) for pred, target in zip(predictions, target_images)
+                ]
+                ssim_values = [
+                    ssim(pred, target) for pred, target in zip(predictions, target_images)
+                ]
+                lpips_values = lpips_distance_batch(
+                    predictions, target_images, device=device, batch_size=8
+                )
+                frame = pd.DataFrame(
+                    [
+                        {
+                            "scenario": scenario_id,
+                            "method": method["method"],
+                            "group": method["group"],
+                            "family": method["family"],
+                            "image_id": row["image_id"],
+                            "dataset_source": row["dataset_source"],
+                            "psnr": float(psnr_values[index]),
+                            "ssim": float(ssim_values[index]),
+                            "lpips": float(lpips_values[index]),
+                        }
+                        for index, (_, row) in enumerate(test_rows.iterrows())
+                    ]
+                )
+                if timings_override and method["method"] in timings_override:
+                    timing = timings_override[method["method"]]
+                else:
+                    timing_image_index = 0
+                    timing_device = device if method["group"] == "network" else "cpu"
+                    timing_result = time_inference(
+                        method["callable"],
+                        input_images[timing_image_index],
+                        device=timing_device,
+                        warmup=TIMING_WARMUP,
+                        repeats=TIMING_REPEATS,
+                    )
+                    timing = {
+                        "time_ms": timing_result["time_ms"],
+                        "time_mean_ms": timing_result["time_mean_ms"],
+                        "time_std_ms": timing_result["time_std_ms"],
+                        "warmup": TIMING_WARMUP,
+                        "repeats": TIMING_REPEATS,
+                        "timing_image_id": str(test_rows.iloc[timing_image_index]["image_id"]),
+                        "device": str(timing_device),
+                    }
+                _save_cached_method(
+                    scenario_id, method, signature, frame, timing, noise_strength
+                )
+            if timings_override and method["method"] in timings_override:
+                timing = timings_override[method["method"]]
+            timings[method["method"]] = timing
+            records.extend(frame.to_dict(orient="records"))
+    finally:
+        if executor is not None:
+            executor.shutdown(wait=True, cancel_futures=True)
+    per_image = pd.DataFrame(records)
+    aggregate = _aggregate_method_rows(records, methods, timings)
+    return per_image, aggregate, timings
+
+
+def _prepare_test_rows(profile: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
+    manifest = load_prepared_manifest()
+    test_rows = _load_test_rows(manifest)
+    if profile.get("max_test_images") is not None:
+        test_rows = test_rows.head(int(profile["max_test_images"])).reset_index(drop=True)
+        logger.warning(
+            "Stage V test evaluation capped to %d images by profile %s",
+            len(test_rows),
+            profile["name"],
+        )
+    return manifest, test_rows
+
+
+def _load_strength_inputs(
+    test_rows: pd.DataFrame,
+    condition: str,
+    noise_strength: str,
+) -> tuple[str, list[np.ndarray], list[Path], list[np.ndarray]]:
+    input_column = get_input_column(condition, noise_strength)
+    input_paths = [
+        resolve_dataset_path(row[input_column]) for _, row in test_rows.iterrows()
+    ]
+    input_images = [load_image_rgb(path) for path in input_paths]
+    target_images = [
+        load_image_rgb(resolve_dataset_path(row["clean_path"]))
+        for _, row in test_rows.iterrows()
+    ]
+    return input_column, input_images, input_paths, target_images
 
 
 def evaluate_scenario(
@@ -890,19 +1216,11 @@ def evaluate_scenario(
     if definition["pipeline_order"] is not None:
         run_stage_v_pipeline_tuning(profile=profile, force=False)
 
-    manifest = load_prepared_manifest()
-    test_rows = _load_test_rows(manifest)
-    if profile.get("max_test_images") is not None:
-        test_rows = test_rows.head(int(profile["max_test_images"])).reset_index(drop=True)
-        logger.warning(
-            "Stage V test evaluation capped to %d images by profile %s",
-            len(test_rows),
-            profile["name"],
-        )
+    _, test_rows = _prepare_test_rows(profile)
     condition = definition["input_condition"]
-    input_column = get_input_column(condition, PRIMARY_STRENGTH)
-    input_images = [load_image_rgb(resolve_dataset_path(row[input_column])) for _, row in test_rows.iterrows()]
-    target_images = [load_image_rgb(resolve_dataset_path(row["clean_path"])) for _, row in test_rows.iterrows()]
+    input_column, input_images, input_paths, target_images = _load_strength_inputs(
+        test_rows, condition, PRIMARY_STRENGTH
+    )
     methods = build_scenario_methods(scenario_id, profile=profile)
     logger.info(
         "Stage V %s: %d test images, %d methods, input %s",
@@ -911,73 +1229,17 @@ def evaluate_scenario(
         len(methods),
         input_column,
     )
-    device = get_device(profile["device"])
-    records: list[dict] = []
-    timings: dict[str, dict] = {}
-    for method in methods:
-        signature = _method_cache_signature(scenario_id, method, profile, test_rows)
-        cached = None if force else _load_cached_method(scenario_id, method, signature)
-        if cached is not None:
-            frame, timing = cached
-            logger.info("Stage V %s/%s loaded from method cache", scenario_id, method["method"])
-        else:
-            logger.info("Stage V %s/%s evaluating %d images", scenario_id, method["method"], len(test_rows))
-            predictions = []
-            for index, image in enumerate(input_images):
-                predictions.append(method["callable"](image))
-                if (index + 1) % 25 == 0 or index + 1 == len(input_images):
-                    logger.info(
-                        "Stage V %s/%s prediction %d/%d",
-                        scenario_id,
-                        method["method"],
-                        index + 1,
-                        len(input_images),
-                    )
-            psnr_values = [psnr(pred, target) for pred, target in zip(predictions, target_images)]
-            ssim_values = [ssim(pred, target) for pred, target in zip(predictions, target_images)]
-            lpips_values = lpips_distance_batch(
-                predictions, target_images, device=device, batch_size=8
-            )
-            frame = pd.DataFrame(
-                [
-                    {
-                        "scenario": scenario_id,
-                        "method": method["method"],
-                        "group": method["group"],
-                        "family": method["family"],
-                        "image_id": row["image_id"],
-                        "dataset_source": row["dataset_source"],
-                        "psnr": float(psnr_values[index]),
-                        "ssim": float(ssim_values[index]),
-                        "lpips": float(lpips_values[index]),
-                    }
-                    for index, (_, row) in enumerate(test_rows.iterrows())
-                ]
-            )
-            timing_image_index = 0
-            timing_device = device if method["group"] == "network" else "cpu"
-            timing_result = time_inference(
-                method["callable"],
-                input_images[timing_image_index],
-                device=timing_device,
-                warmup=TIMING_WARMUP,
-                repeats=TIMING_REPEATS,
-            )
-            timing = {
-                "time_ms": timing_result["time_ms"],
-                "time_mean_ms": timing_result["time_mean_ms"],
-                "time_std_ms": timing_result["time_std_ms"],
-                "warmup": TIMING_WARMUP,
-                "repeats": TIMING_REPEATS,
-                "timing_image_id": str(test_rows.iloc[timing_image_index]["image_id"]),
-                "device": str(timing_device),
-            }
-            _save_cached_method(scenario_id, method, signature, frame, timing)
-        timings[method["method"]] = timing
-        records.extend(frame.to_dict(orient="records"))
-
-    per_image = pd.DataFrame(records)
-    aggregate = _aggregate_method_rows(records, methods, timings)
+    per_image, aggregate, timings = _evaluate_methods(
+        scenario_id,
+        test_rows,
+        methods,
+        input_images,
+        input_paths,
+        target_images,
+        profile,
+        noise_strength=PRIMARY_STRENGTH,
+        force=force,
+    )
     output_dir = ensure_dir(STAGE_V_DIR)
     per_image.to_csv(output_dir / f"{scenario_id}.csv", index=False)
     aggregate.to_csv(output_dir / f"{scenario_id}_aggregate.csv", index=False)
@@ -1059,6 +1321,256 @@ def evaluate_scenario(
     return summary
 
 
+def _evaluate_scenario_strength(
+    scenario_id: str,
+    noise_strength: str,
+    profile: dict,
+    timings_override: dict[str, dict],
+    force: bool = False,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    definition = SCENARIO_DEFINITIONS[scenario_id]
+    _, test_rows = _prepare_test_rows(profile)
+    input_column, input_images, input_paths, target_images = _load_strength_inputs(
+        test_rows, definition["input_condition"], noise_strength
+    )
+    methods = build_scenario_methods(scenario_id, profile=profile)
+    logger.info(
+        "Stage V %s robustness %s: %d test images, %d methods, input %s",
+        scenario_id,
+        noise_strength,
+        len(test_rows),
+        len(methods),
+        input_column,
+    )
+    per_image, aggregate, _ = _evaluate_methods(
+        scenario_id,
+        test_rows,
+        methods,
+        input_images,
+        input_paths,
+        target_images,
+        profile,
+        noise_strength=noise_strength,
+        timings_override=timings_override,
+        force=force,
+    )
+    output_dir = ensure_dir(STAGE_V_DIR)
+    per_image.to_csv(output_dir / f"{scenario_id}_{noise_strength}.csv", index=False)
+    aggregate.to_csv(
+        output_dir / f"{scenario_id}_{noise_strength}_aggregate.csv", index=False
+    )
+    return per_image, aggregate
+
+
+def _compute_worst_strength_table(aggregate: pd.DataFrame) -> pd.DataFrame:
+    per_strength = aggregate.loc[
+        aggregate["noise_strength"].isin(STRENGTHS)
+    ].copy()
+    rows = []
+    for (dataset_source, method), group in per_strength.groupby(
+        ["dataset_source", "method"], sort=False
+    ):
+        first = group.iloc[0]
+        psnr_row = group.loc[group["psnr_mean"].idxmin()]
+        ssim_row = group.loc[group["ssim_mean"].idxmin()]
+        lpips_row = group.loc[group["lpips_mean"].idxmax()]
+        rows.append(
+            {
+                "scenario": first["scenario"],
+                "dataset_source": dataset_source,
+                "method": method,
+                "method_label": first["method_label"],
+                "short_label": first["short_label"],
+                "group": first["group"],
+                "family": first["family"],
+                "method_order": int(first["method_order"]),
+                "worst_psnr_strength": psnr_row["noise_strength"],
+                "worst_psnr_mean": float(psnr_row["psnr_mean"]),
+                "worst_ssim_strength": ssim_row["noise_strength"],
+                "worst_ssim_mean": float(ssim_row["ssim_mean"]),
+                "worst_lpips_strength": lpips_row["noise_strength"],
+                "worst_lpips_mean": float(lpips_row["lpips_mean"]),
+            }
+        )
+    worst = pd.DataFrame(rows)
+    worst["_source_order"] = worst["dataset_source"].map(
+        lambda source: 0 if source == "overall" else 1
+    )
+    worst = worst.sort_values(
+        ["_source_order", "dataset_source", "method_order"]
+    ).drop(columns="_source_order")
+    return worst.reset_index(drop=True)
+
+
+def _build_robustness_artifacts(
+    scenario_id: str,
+    primary_summary: dict,
+) -> dict:
+    output_dir = ensure_dir(STAGE_V_DIR)
+    primary_path = output_dir / f"{scenario_id}.csv"
+    if not primary_path.exists():
+        raise FileNotFoundError(f"Missing Stage V primary per-image results: {primary_path}")
+    strength_frames = []
+    for strength in STRENGTHS:
+        path = (
+            primary_path
+            if strength == PRIMARY_STRENGTH
+            else output_dir / f"{scenario_id}_{strength}.csv"
+        )
+        if not path.exists():
+            raise FileNotFoundError(f"Missing Stage V {strength} results: {path}")
+        frame = pd.read_csv(path)
+        frame["noise_strength"] = strength
+        strength_frames.append(frame)
+
+    combined = pd.concat(strength_frames, ignore_index=True)
+    columns = [
+        "scenario",
+        "noise_strength",
+        "method",
+        "group",
+        "family",
+        "image_id",
+        "dataset_source",
+        "psnr",
+        "ssim",
+        "lpips",
+    ]
+    combined = combined[columns]
+    methods_public = primary_summary["methods"]
+    expected_rows = len(methods_public) * len(STRENGTHS) * int(primary_summary["n_images"])
+    if len(combined) != expected_rows:
+        raise ValueError(
+            f"Stage V robustness row mismatch for {scenario_id}: "
+            f"expected {expected_rows}, got {len(combined)}"
+        )
+    combined.to_csv(output_dir / f"{scenario_id}_robustness_per_image.csv", index=False)
+
+    mixed = (
+        combined.groupby(
+            ["scenario", "method", "group", "family", "image_id", "dataset_source"],
+            as_index=False,
+            sort=False,
+        )[["psnr", "ssim", "lpips"]]
+        .mean()
+    )
+    timings = {method["method"]: method["timing"] for method in methods_public}
+    aggregate_frames = []
+    for strength in ROBUSTNESS_STRENGTH_ORDER:
+        frame = (
+            mixed
+            if strength == MIXED_STRENGTH
+            else combined.loc[combined["noise_strength"] == strength]
+        )
+        aggregate = _aggregate_method_rows(
+            frame.to_dict(orient="records"), methods_public, timings
+        )
+        aggregate.insert(1, "noise_strength", strength)
+        aggregate_frames.append(aggregate)
+    robustness_aggregate = pd.concat(aggregate_frames, ignore_index=True)
+    robustness_aggregate.to_csv(
+        output_dir / f"{scenario_id}_robustness_aggregate.csv", index=False
+    )
+    worst = _compute_worst_strength_table(robustness_aggregate)
+    worst.to_csv(output_dir / f"{scenario_id}_robustness_worst.csv", index=False)
+
+    definition = SCENARIO_DEFINITIONS[scenario_id]
+    summary = {
+        "status": "complete",
+        "scenario": scenario_id,
+        "number": definition["number"],
+        "title": definition["title"],
+        "scope": "locked_test",
+        "input_condition": definition["input_condition"],
+        "input_label": definition["input_label"],
+        "noise_strengths": list(STRENGTHS),
+        "mixed_strength": MIXED_STRENGTH,
+        "target": "clean_normal",
+        "n_images": int(primary_summary["n_images"]),
+        "dataset_counts": primary_summary.get("dataset_counts", {}),
+        "protocol": {
+            "retuned": False,
+            "parameter_source": (
+                "medium-selected classical parameters, pipeline parameters, and "
+                "network ensembles evaluated unchanged at all strengths"
+            ),
+            "mixed": (
+                "equal-weight macro-average across low, medium, and high per image "
+                "before aggregation; n_images stays 215"
+            ),
+            "primary_strength": PRIMARY_STRENGTH,
+            "inference_time_source": "primary medium timing reused across strengths",
+        },
+        "methods": methods_public,
+        "aggregate": robustness_aggregate.to_dict(orient="records"),
+        "worst_strength": worst.to_dict(orient="records"),
+    }
+    save_json(summary, output_dir / f"{scenario_id}_robustness.json")
+    return summary
+
+
+def evaluate_scenario_robustness(
+    scenario_id: str,
+    profile: dict | str | None = None,
+    force: bool = False,
+) -> dict:
+    """Evaluate one noisy scenario at low/high/mixed without retuning."""
+    from src.config import get_profile
+
+    if scenario_id not in ROBUSTNESS_SCENARIO_ORDER:
+        raise ValueError(f"Scenario has no noise-strength robustness evaluation: {scenario_id}")
+    if profile is None:
+        profile = get_profile()
+    elif isinstance(profile, str):
+        profile = get_profile(profile)
+    primary_json = STAGE_V_DIR / f"{scenario_id}.json"
+    primary_csv = STAGE_V_DIR / f"{scenario_id}.csv"
+    if not primary_json.exists() or not primary_csv.exists():
+        evaluate_scenario(scenario_id, profile=profile, force=force)
+    primary_summary = load_json(primary_json)
+    timings_override = {
+        method["method"]: method["timing"] for method in primary_summary["methods"]
+    }
+    for noise_strength in ROBUSTNESS_STRENGTHS:
+        _evaluate_scenario_strength(
+            scenario_id,
+            noise_strength,
+            profile=profile,
+            timings_override=timings_override,
+            force=force,
+        )
+    summary = _build_robustness_artifacts(scenario_id, primary_summary)
+    write_stage_v_robustness_summary()
+    try:
+        from src.experiments.reporting import plot_stage_v_robustness
+
+        plot_stage_v_robustness(scenario_id)
+    except Exception as error:  # pragma: no cover - plotting failure should not lose results
+        logger.warning("Stage V robustness plotting failed for %s: %s", scenario_id, error)
+    return summary
+
+
+def run_stage_v_robustness(
+    profile: dict | str | None = None,
+    force: bool = False,
+) -> dict:
+    """Evaluate low/high/mixed robustness for all noisy scenarios."""
+    from src.config import get_profile
+
+    if profile is None:
+        profile = get_profile()
+    elif isinstance(profile, str):
+        profile = get_profile(profile)
+    summaries = {}
+    for scenario_id in ROBUSTNESS_SCENARIO_ORDER:
+        summaries[scenario_id] = evaluate_scenario_robustness(
+            scenario_id, profile=profile, force=force
+        )
+    return write_stage_v_robustness_summary() or {
+        "completed_scenarios": list(summaries.keys())
+    }
+
+
 def run_stage_v_scenario(
     scenario_id: str,
     profile: dict | str | None = None,
@@ -1073,7 +1585,12 @@ def run_stage_v_scenario(
         profile = get_profile(profile)
     if SCENARIO_DEFINITIONS[scenario_id]["pipeline_order"] is not None:
         run_stage_v_pipeline_tuning(profile=profile, force=False)
-    return evaluate_scenario(scenario_id, profile=profile, force=force)
+    summary = evaluate_scenario(scenario_id, profile=profile, force=force)
+    if scenario_id in ROBUSTNESS_SCENARIO_ORDER:
+        summary["robustness"] = evaluate_scenario_robustness(
+            scenario_id, profile=profile, force=force
+        )
+    return summary
 
 
 def write_stage_v_overall_summary() -> dict | None:
@@ -1100,6 +1617,57 @@ def write_stage_v_overall_summary() -> dict | None:
     return summary
 
 
+def write_stage_v_robustness_summary() -> dict | None:
+    records = []
+    worst_records = []
+    completed = []
+    for scenario_id in ROBUSTNESS_SCENARIO_ORDER:
+        path = STAGE_V_DIR / f"{scenario_id}_robustness_aggregate.csv"
+        if not path.exists():
+            continue
+        frame = pd.read_csv(path)
+        records.extend(
+            frame.loc[frame["dataset_source"] == "overall"].to_dict(orient="records")
+        )
+        completed.append(scenario_id)
+        worst_path = STAGE_V_DIR / f"{scenario_id}_robustness_worst.csv"
+        if worst_path.exists():
+            worst_frame = pd.read_csv(worst_path)
+            worst_records.extend(
+                worst_frame.loc[worst_frame["dataset_source"] == "overall"].to_dict(
+                    orient="records"
+                )
+            )
+    if not records:
+        return None
+    summary_frame = pd.DataFrame(records)
+    summary_frame.to_csv(ALL_METHODS_ROBUSTNESS_PATH, index=False)
+    worst_all = pd.DataFrame(worst_records)
+    if not worst_all.empty:
+        worst_all.to_csv(ALL_METHODS_ROBUSTNESS_WORST_PATH, index=False)
+    summary = {
+        "completed_scenarios": completed,
+        "scenario_order": list(ROBUSTNESS_SCENARIO_ORDER),
+        "noise_strengths": list(STRENGTHS),
+        "mixed_strength": MIXED_STRENGTH,
+        "protocol": {
+            "retuned": False,
+            "parameter_source": (
+                "medium-selected classical parameters, pipeline parameters, and "
+                "network ensembles evaluated unchanged at all strengths"
+            ),
+            "mixed": (
+                "equal-weight macro-average across low, medium, and high per image "
+                "before aggregation; n_images stays 215"
+            ),
+        },
+        "overall_methods": summary_frame.to_dict(orient="records"),
+        "worst_strength": worst_all.to_dict(orient="records"),
+    }
+    save_json(summary, ROBUSTNESS_SUMMARY_PATH)
+    return summary
+
+
 def run_stage_v(
     profile: dict | str | None = None,
     force: bool = False,
@@ -1120,6 +1688,7 @@ def run_stage_v(
             scenario_id, profile=profile, force=force
         )
     overall = write_stage_v_overall_summary()
+    robustness = write_stage_v_robustness_summary()
     config = _stage_v_config(profile)
     metadata = {
         "status": "complete",
@@ -1127,6 +1696,15 @@ def run_stage_v(
         "config": config,
         "pipeline_tuning_summary": pipeline_summary,
         "scenario_summaries": list(scenario_summaries.keys()),
+        "robustness": {
+            "noise_strengths": list(STRENGTHS),
+            "mixed_strength": MIXED_STRENGTH,
+            "retuned": False,
+            "completed_scenarios": (
+                robustness["completed_scenarios"] if robustness else []
+            ),
+            "summary_path": _relative_path(ROBUSTNESS_SUMMARY_PATH),
+        },
         "environment": environment_metadata(),
     }
     save_json(metadata, METADATA_PATH)
@@ -1136,4 +1714,5 @@ def run_stage_v(
         "pipeline_tuning": pipeline_summary,
         "scenarios": scenario_summaries,
         "overall": overall,
+        "robustness": robustness,
     }

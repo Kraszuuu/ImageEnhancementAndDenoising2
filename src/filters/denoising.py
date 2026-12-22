@@ -82,6 +82,9 @@ def bm3d_filter(image: np.ndarray, params: dict | None = None) -> np.ndarray:
     sigma = float(params.get("sigma", 0.1))
     image = _clip_rgb(image)
     profile = params.get("profile", "np")
+    if params.get("num_threads") is not None:
+        profile = bm3d._select_profile(profile)
+        profile.num_threads = int(params["num_threads"])
     out = bm3d.bm3d_rgb(image, sigma, profile=profile)
     return np.clip(np.asarray(out, dtype=np.float32), 0.0, 1.0).astype(np.float32)
 

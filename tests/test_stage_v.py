@@ -7,6 +7,9 @@ import pandas as pd
 
 from src.experiments.scenarios import (
     _aggregate_method_rows,
+    _build_robustness_artifacts,
+    _compute_worst_strength_table,
+    _method_cache_paths,
     build_pipeline_specs,
     select_top_filter_families,
 )
@@ -80,3 +83,84 @@ def test_aggregate_method_rows_reports_overall_and_sources():
         "LOLv1",
     }
     assert len(aggregate) == 6
+
+
+def test_stage_v_robustness_mixed_is_equal_weight_per_image_and_worst_strength(
+    tmp_path, monkeypatch
+):
+    methods = [
+        {
+            "method": "m1",
+            "method_label": "Method 1",
+            "short_label": "M1",
+            "group": "classical",
+            "family": "gamma",
+            "timing": {"time_ms": 5.0},
+        }
+    ]
+    primary_summary = {"n_images": 2, "methods": methods, "dataset_counts": {"LOLv1": 2}}
+    frame = pd.DataFrame(
+        [
+            {
+                "scenario": "V2_denoising_only",
+                "method": "m1",
+                "group": "classical",
+                "family": "gamma",
+                "image_id": "LOLv1/test/a.png",
+                "dataset_source": "LOLv1",
+                "psnr": 10.0,
+                "ssim": 0.50,
+                "lpips": 0.40,
+            },
+            {
+                "scenario": "V2_denoising_only",
+                "method": "m1",
+                "group": "classical",
+                "family": "gamma",
+                "image_id": "LOLv1/test/b.png",
+                "dataset_source": "LOLv1",
+                "psnr": 14.0,
+                "ssim": 0.70,
+                "lpips": 0.20,
+            },
+        ]
+    )
+    frame.to_csv(tmp_path / "V2_denoising_only.csv", index=False)
+    frame.assign(psnr=frame["psnr"] + 2.0).to_csv(
+        tmp_path / "V2_denoising_only_low.csv", index=False
+    )
+    frame.assign(psnr=frame["psnr"] - 2.0).to_csv(
+        tmp_path / "V2_denoising_only_high.csv", index=False
+    )
+    import src.experiments.scenarios as scenarios
+
+    monkeypatch.setattr(scenarios, "STAGE_V_DIR", tmp_path)
+    summary = _build_robustness_artifacts("V2_denoising_only", primary_summary)
+    aggregate = pd.read_csv(tmp_path / "V2_denoising_only_robustness_aggregate.csv")
+    mixed = aggregate.loc[
+        (aggregate["noise_strength"] == "mixed")
+        & (aggregate["dataset_source"] == "overall")
+    ].iloc[0]
+    assert np.isclose(mixed["psnr_mean"], 12.0)
+    assert np.isclose(mixed["psnr_std"], 2.0)
+    assert int(mixed["n_images"]) == 2
+    assert set(aggregate["noise_strength"]) == {"low", "medium", "high", "mixed"}
+    assert len(summary["worst_strength"]) == 2
+    worst = aggregate.loc[
+        (aggregate["dataset_source"] == "overall")
+        & (aggregate["noise_strength"] == "high")
+    ].iloc[0]
+    computed = _compute_worst_strength_table(aggregate)
+    overall_worst = computed.loc[computed["dataset_source"] == "overall"].iloc[0]
+    assert overall_worst["worst_psnr_strength"] == "high"
+    assert np.isclose(overall_worst["worst_psnr_mean"], worst["psnr_mean"])
+
+
+def test_method_cache_paths_keep_primary_names_and_separate_strengths():
+    method = {"method": "m1"}
+    primary_csv, _ = _method_cache_paths("V2", method)
+    low_csv, _ = _method_cache_paths("V2", method, "low")
+    high_csv, _ = _method_cache_paths("V2", method, "high")
+    assert primary_csv.name == "V2__m1.csv"
+    assert low_csv.name == "V2__low__m1.csv"
+    assert high_csv.name == "V2__high__m1.csv"

@@ -1,0 +1,15 @@
+{
+  "signature": "a0bc26498798903f",
+  "scenario": "V3_brighten_then_denoise",
+  "method": "pipeline_lime_then_bilateral",
+  "noise_strength": "low",
+  "timing": {
+    "time_ms": 32.42679999675602,
+    "time_mean_ms": 31.09661997295916,
+    "time_std_ms": 2.5065171575098186,
+    "warmup": 1,
+    "repeats": 5,
+    "timing_image_id": "LOLv1/test/1.png",
+    "device": "cpu"
+  }
+}

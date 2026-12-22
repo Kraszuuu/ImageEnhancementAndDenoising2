@@ -1,0 +1,41 @@
+scenario,dataset_source,method,method_label,short_label,group,family,method_order,worst_psnr_strength,worst_psnr_mean,worst_ssim_strength,worst_ssim_mean,worst_lpips_strength,worst_lpips_mean
+V2_denoising_only,overall,classical_gaussian,Gaussian smoothing denoiser,Gaussian,classical,gaussian,0,high,22.783151567094183,high,0.5311260151308637,high,0.5725313972595126
+V2_denoising_only,overall,classical_median,Median denoiser,Median,classical,median,1,high,22.052853558321257,high,0.48110359532888547,high,0.6339586518531621
+V2_denoising_only,overall,classical_bilateral,Bilateral edge-preserving denoiser,Bilateral,classical,bilateral,2,high,18.41630591185576,high,0.28536875840536385,high,0.6201230349928833
+V2_denoising_only,overall,classical_nlm,Non-local means denoiser,NLM,classical,nlm,3,high,19.988847827214475,high,0.4744851607915967,high,0.5866168984147005
+V2_denoising_only,overall,classical_bm3d,Block-matching and 3D filtering denoiser,BM3D,classical,bm3d,4,high,18.796747154733815,high,0.35534002177937085,high,0.5622003273908482
+V2_denoising_only,overall,cnn_denoiser_c04,Denoiser U-Net c04 ensemble,Den c04,network,denoiser,5,high,23.424976364881683,high,0.4990468484024669,high,0.5352943360805511
+V2_denoising_only,overall,cnn_denoiser_n02,Denoiser U-Net n02 ensemble,Den n02,network,denoiser,6,high,23.317150912816334,high,0.49230590019115184,high,0.5374222310476525
+V2_denoising_only,overall,cnn_joint_c04,Joint U-Net c04 ensemble,Joint c04,network,joint,7,high,14.824340702929351,high,0.356300160219503,high,0.5779356693112573
+V2_denoising_only,overall,cnn_joint_n03,Joint U-Net n03 ensemble,Joint n03,network,joint,8,high,14.89423988251902,high,0.3898494431445765,high,0.5654557386109995
+V2_denoising_only,overall,cnn_joint_n07,Joint U-Net n07 ensemble,Joint n07,network,joint,9,high,14.849994076066281,high,0.3911796414574911,high,0.5609249313210332
+V2_denoising_only,LOLv1,classical_gaussian,Gaussian smoothing denoiser,Gaussian,classical,gaussian,0,high,23.303293109831312,high,0.5243929664293925,high,0.5421184639135996
+V2_denoising_only,LOLv1,classical_median,Median denoiser,Median,classical,median,1,high,22.909709573735366,high,0.5243783911069234,high,0.596464745203654
+V2_denoising_only,LOLv1,classical_bilateral,Bilateral edge-preserving denoiser,Bilateral,classical,bilateral,2,high,18.595627362432577,high,0.24822408656279246,high,0.6248507181803385
+V2_denoising_only,LOLv1,classical_nlm,Non-local means denoiser,NLM,classical,nlm,3,high,20.74235014377439,high,0.5048751066128413,high,0.5686158279577891
+V2_denoising_only,LOLv1,classical_bm3d,Block-matching and 3D filtering denoiser,BM3D,classical,bm3d,4,high,19.056274226747725,high,0.3116342673699061,high,0.5653558333714803
+V2_denoising_only,LOLv1,cnn_denoiser_c04,Denoiser U-Net c04 ensemble,Den c04,network,denoiser,5,high,23.617489010049518,high,0.4501009921232859,high,0.5532943665981293
+V2_denoising_only,LOLv1,cnn_denoiser_n02,Denoiser U-Net n02 ensemble,Den n02,network,denoiser,6,high,23.49223380567633,high,0.4443269570668538,high,0.5541080494721731
+V2_denoising_only,LOLv1,cnn_joint_c04,Joint U-Net c04 ensemble,Joint c04,network,joint,7,high,16.440632679423018,high,0.30839596192042035,high,0.5988617380460103
+V2_denoising_only,LOLv1,cnn_joint_n03,Joint U-Net n03 ensemble,Joint n03,network,joint,8,high,17.068099423089073,high,0.3462788184483846,high,0.5862401127815247
+V2_denoising_only,LOLv1,cnn_joint_n07,Joint U-Net n07 ensemble,Joint n07,network,joint,9,high,16.878837879813585,high,0.35268290440241495,high,0.5757229924201965
+V2_denoising_only,LOLv2_Real,classical_gaussian,Gaussian smoothing denoiser,Gaussian,classical,gaussian,0,high,22.568058397067873,high,0.4998672276735306,high,0.6135414898395538
+V2_denoising_only,LOLv2_Real,classical_median,Median denoiser,Median,classical,median,1,high,21.88044729458963,high,0.464442303776741,high,0.6659819990396499
+V2_denoising_only,LOLv2_Real,classical_bilateral,Bilateral edge-preserving denoiser,Bilateral,classical,bilateral,2,high,17.780662994198323,high,0.22886130437254906,high,0.6644322472810745
+V2_denoising_only,LOLv2_Real,classical_nlm,Non-local means denoiser,NLM,classical,nlm,3,high,19.261402626507063,high,0.3927652961015701,high,0.6271961587667465
+V2_denoising_only,LOLv2_Real,classical_bm3d,Block-matching and 3D filtering denoiser,BM3D,classical,bm3d,4,high,17.929338996081697,high,0.2698773328959942,high,0.6222185271978379
+V2_denoising_only,LOLv2_Real,cnn_denoiser_c04,Denoiser U-Net c04 ensemble,Den c04,network,denoiser,5,high,23.169786705521116,high,0.4501923769712448,high,0.585061118900776
+V2_denoising_only,LOLv2_Real,cnn_denoiser_n02,Denoiser U-Net n02 ensemble,Den n02,network,denoiser,6,high,23.004801725358945,high,0.43807404428720476,high,0.5894359901547432
+V2_denoising_only,LOLv2_Real,cnn_joint_c04,Joint U-Net c04 ensemble,Joint c04,network,joint,7,low,12.213554794414195,high,0.30503462478518484,high,0.6220999193191529
+V2_denoising_only,LOLv2_Real,cnn_joint_n03,Joint U-Net n03 ensemble,Joint n03,network,joint,8,low,11.909557363894287,high,0.326868756711483,high,0.6136432981491089
+V2_denoising_only,LOLv2_Real,cnn_joint_n07,Joint U-Net n07 ensemble,Joint n07,network,joint,9,low,11.786177646800656,high,0.3302686659991741,high,0.6096467104554176
+V2_denoising_only,LOLv2_Synthetic,classical_gaussian,Gaussian smoothing denoiser,Gaussian,classical,gaussian,0,high,22.920223505709924,high,0.5633947598934174,high,0.5360832446813584
+V2_denoising_only,LOLv2_Synthetic,classical_median,Median denoiser,Median,classical,median,1,high,22.096731419740753,high,0.49127366751432416,high,0.6075593906641007
+V2_denoising_only,LOLv2_Synthetic,classical_bilateral,Bilateral edge-preserving denoiser,Bilateral,classical,bilateral,2,high,19.025050611926662,high,0.3474479132145643,high,0.575104670226574
+V2_denoising_only,LOLv2_Synthetic,classical_nlm,Non-local means denoiser,NLM,classical,nlm,3,high,20.603267680437902,high,0.5516465336084366,high,0.5487377986311912
+V2_denoising_only,LOLv2_Synthetic,classical_bm3d,Block-matching and 3D filtering denoiser,BM3D,classical,bm3d,4,high,19.625226252583847,high,0.44735857382416727,high,0.5017088016867638
+V2_denoising_only,LOLv2_Synthetic,cnn_denoiser_c04,Denoiser U-Net c04 ensemble,Den c04,network,denoiser,5,high,23.65128912746708,high,0.5552431982755661,high,0.4828275486826897
+V2_denoising_only,LOLv2_Synthetic,cnn_denoiser_n02,Denoiser U-Net n02 ensemble,Den n02,network,denoiser,6,high,23.603237666344718,high,0.5537345975637435,high,0.4829055991768837
+V2_denoising_only,LOLv2_Synthetic,cnn_joint_c04,Joint U-Net c04 ensemble,Joint c04,network,joint,7,high,16.639290373475866,high,0.41475132539868353,high,0.5306325089931488
+V2_denoising_only,LOLv2_Synthetic,cnn_joint_n03,Joint U-Net n03 ensemble,Joint n03,network,joint,8,high,17.198290976654004,high,0.4593657232820988,high,0.5141505229473115
+V2_denoising_only,LOLv2_Synthetic,cnn_joint_n07,Joint U-Net n07 ensemble,Joint n07,network,joint,9,high,17.225906450812,high,0.4578651274740696,high,0.5099834430217743

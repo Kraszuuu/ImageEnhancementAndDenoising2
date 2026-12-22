@@ -226,3 +226,9 @@ def test_fold_ensemble_loading_and_mean_prediction(tmp_path):
     assert np.allclose(ensemble_prediction, single_prediction, atol=1e-6)
     assert ensemble_prediction.min() >= 0.0
     assert ensemble_prediction.max() <= 1.0
+    image_two = np.random.default_rng(3).random((27, 31, 3), dtype=np.float32)
+    batch_predictions = ensemble.predict_many([image, image_two], batch_size=2)
+    assert np.allclose(batch_predictions[0], ensemble_prediction, atol=2e-5)
+    assert np.allclose(
+        batch_predictions[1], ensemble.predict(image_two), atol=2e-5
+    )

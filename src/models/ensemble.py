@@ -38,8 +38,46 @@ class FoldEnsemble:
         ]
         return np.clip(np.mean(predictions, axis=0).astype(np.float32), 0.0, 1.0)
 
-    def predict_many(self, images: list[np.ndarray], use_amp: bool = False) -> list[np.ndarray]:
-        return [self.predict(image, use_amp=use_amp) for image in images]
+    def predict_many(
+        self,
+        images: list[np.ndarray],
+        use_amp: bool = False,
+        batch_size: int = 4,
+    ) -> list[np.ndarray]:
+        if not images:
+            return []
+        results: list[np.ndarray | None] = [None] * len(images)
+        groups: dict[tuple[int, ...], list[int]] = {}
+        for index, image in enumerate(images):
+            groups.setdefault(tuple(image.shape), []).append(index)
+        for indices in groups.values():
+            for start in range(0, len(indices), max(1, int(batch_size))):
+                batch_indices = indices[start : start + max(1, int(batch_size))]
+                batch = np.stack([images[index] for index in batch_indices], axis=0)
+                tensor = (
+                    torch.from_numpy(np.ascontiguousarray(batch))
+                    .permute(0, 3, 1, 2)
+                    .to(device=self.device, dtype=torch.float32)
+                )
+                total = None
+                with torch.inference_mode():
+                    with torch.amp.autocast(
+                        device_type=self.device.type, enabled=use_amp
+                    ):
+                        for model in self.models:
+                            prediction = model(tensor).clamp(0.0, 1.0)
+                            total = (
+                                prediction.float()
+                                if total is None
+                                else total + prediction.float()
+                            )
+                mean = (total / len(self.models)).clamp(0.0, 1.0)
+                mean_np = mean.permute(0, 2, 3, 1).cpu().numpy().astype(np.float32)
+                for batch_index, image_index in enumerate(batch_indices):
+                    results[image_index] = np.clip(
+                        np.ascontiguousarray(mean_np[batch_index]), 0.0, 1.0
+                    )
+        return [result for result in results if result is not None]
 
 
 def load_fold_model(checkpoint_path: str | Path, device) -> torch.nn.Module:

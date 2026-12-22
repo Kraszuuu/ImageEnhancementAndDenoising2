@@ -1,0 +1,29 @@
+scenario,dataset_source,method,method_label,short_label,group,family,method_order,worst_psnr_strength,worst_psnr_mean,worst_ssim_strength,worst_ssim_mean,worst_lpips_strength,worst_lpips_mean
+V2_denoising_only,overall,classical_gaussian,Gaussian smoothing denoiser,Gaussian,classical,gaussian,0,high,22.783151567094183,high,0.5311260151308637,high,0.5725313972595126
+V2_denoising_only,overall,classical_median,Median denoiser,Median,classical,median,1,high,22.052853558321257,high,0.4811035953288854,high,0.6339586518531621
+V2_denoising_only,overall,classical_bilateral,Bilateral edge-preserving denoiser,Bilateral,classical,bilateral,2,high,18.41630591185576,high,0.2853687584053638,high,0.6201230349928833
+V2_denoising_only,overall,classical_nlm,Non-local means denoiser,NLM,classical,nlm,3,high,19.988847827214475,high,0.4744851607915967,high,0.5866168984147005
+V2_denoising_only,overall,classical_bm3d,Block-matching and 3D filtering denoiser,BM3D,classical,bm3d,4,high,18.79674715473381,high,0.3553400217793708,high,0.5622003273908482
+V2_denoising_only,overall,cnn_denoiser_c04,Denoiser U-Net c04 ensemble,Den c04,network,denoiser,5,high,23.424976364881683,high,0.4990468484024669,high,0.5352943360805511
+V2_denoising_only,overall,cnn_denoiser_n02,Denoiser U-Net n02 ensemble,Den n02,network,denoiser,6,high,23.31715091281633,high,0.4923059001911518,high,0.5374222310476525
+V2_denoising_only,overall,cnn_joint_c04,Joint U-Net c04 ensemble,Joint c04,network,joint,7,high,14.824340702929351,high,0.356300160219503,high,0.5779356693112573
+V2_denoising_only,overall,cnn_joint_n03,Joint U-Net n03 ensemble,Joint n03,network,joint,8,high,14.89423988251902,high,0.3898494431445765,high,0.5654557386109995
+V2_denoising_only,overall,cnn_joint_n07,Joint U-Net n07 ensemble,Joint n07,network,joint,9,high,14.84999407606628,high,0.3911796414574911,high,0.5609249313210332
+V3_brighten_then_denoise,overall,pipeline_gamma_then_bm3d,Gamma then BM3D,Gamma then BM3D,pipeline,pipeline,0,high,10.723496805227745,high,0.0897636616992395,high,0.7832049741301426
+V3_brighten_then_denoise,overall,pipeline_gamma_then_bilateral,Gamma then Bilateral,Gamma then Bilateral,pipeline,pipeline,1,high,10.948371104126185,high,0.0819245211606801,high,0.7915162067080653
+V3_brighten_then_denoise,overall,pipeline_lime_then_bm3d,LIME then BM3D,LIME then BM3D,pipeline,pipeline,2,high,10.602832426268138,high,0.0675452415679776,high,0.7737235008284103
+V3_brighten_then_denoise,overall,pipeline_lime_then_bilateral,LIME then Bilateral,LIME then Bilateral,pipeline,pipeline,3,high,10.70237487304557,high,0.0612442159375478,high,0.7834724301515623
+V3_brighten_then_denoise,overall,cnn_enhancer_then_denoiser_c04,Enhancer U-Net c04 then Den c04 ensemble,Enh c04 then Den c04,network,cascade,4,high,15.7196837088352,high,0.2565696019072865,high,0.6993126224639804
+V3_brighten_then_denoise,overall,cnn_enhancer_then_denoiser_n02,Enhancer U-Net n02 then Den n02 ensemble,Enh n02 then Den n02,network,cascade,5,high,15.606081324488748,high,0.2656723839945571,high,0.6977009103741757
+V3_brighten_then_denoise,overall,cnn_joint_c04,Joint U-Net c04 ensemble,Joint c04,network,joint,6,high,17.648341803140156,high,0.4081322281166564,high,0.6809656784978024
+V3_brighten_then_denoise,overall,cnn_joint_n03,Joint U-Net n03 ensemble,Joint n03,network,joint,7,high,17.303566129830628,high,0.4196599220813707,high,0.6761117742505185
+V3_brighten_then_denoise,overall,cnn_joint_n07,Joint U-Net n07 ensemble,Joint n07,network,joint,8,high,17.330874588589435,high,0.4162619438975356,high,0.6756004484586937
+V4_denoise_then_brighten,overall,pipeline_bm3d_then_gamma,BM3D then Gamma,BM3D then Gamma,pipeline,pipeline,0,high,15.424393617326984,high,0.4415324426667635,high,0.7284236145573993
+V4_denoise_then_brighten,overall,pipeline_bm3d_then_lime,BM3D then LIME,BM3D then LIME,pipeline,pipeline,1,high,15.112364132481355,high,0.3929940832908763,high,0.7301692848981813
+V4_denoise_then_brighten,overall,pipeline_bilateral_then_gamma,Bilateral then Gamma,Bilateral then Gamma,pipeline,pipeline,2,high,14.996527448458936,high,0.2145898291884466,high,0.7376671874245931
+V4_denoise_then_brighten,overall,pipeline_bilateral_then_lime,Bilateral then LIME,Bilateral then LIME,pipeline,pipeline,3,high,13.30566235094182,high,0.1093078486794648,high,0.7712468482727228
+V4_denoise_then_brighten,overall,cnn_denoiser_then_enhancer_c04,Denoiser U-Net c04 then Enh c04 ensemble,Den c04 then Enh c04,network,cascade,4,high,15.714551686076652,high,0.4299854638271553,high,0.6789530397847642
+V4_denoise_then_brighten,overall,cnn_denoiser_then_enhancer_n02,Denoiser U-Net n02 then Enh n02 ensemble,Den n02 then Enh n02,network,cascade,5,high,16.116819603228702,high,0.4256041711152986,high,0.6788981950560281
+V4_denoise_then_brighten,overall,cnn_joint_c04,Joint U-Net c04 ensemble,Joint c04,network,joint,6,high,17.648341803140156,high,0.4081322281166564,high,0.6809656784978024
+V4_denoise_then_brighten,overall,cnn_joint_n03,Joint U-Net n03 ensemble,Joint n03,network,joint,7,high,17.303566129830628,high,0.4196599220813707,high,0.6761117742505185
+V4_denoise_then_brighten,overall,cnn_joint_n07,Joint U-Net n07 ensemble,Joint n07,network,joint,8,high,17.330874588589435,high,0.4162619438975356,high,0.6756004484586937
