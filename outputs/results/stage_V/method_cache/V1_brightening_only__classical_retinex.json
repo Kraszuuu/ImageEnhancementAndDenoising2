@@ -1,0 +1,14 @@
+{
+  "signature": "993726fb711f2e4b",
+  "scenario": "V1_brightening_only",
+  "method": "classical_retinex",
+  "timing": {
+    "time_ms": 453.3758000470698,
+    "time_mean_ms": 454.4294799910858,
+    "time_std_ms": 2.327960608445967,
+    "warmup": 1,
+    "repeats": 5,
+    "timing_image_id": "LOLv1/test/1.png",
+    "device": "cpu"
+  }
+}

@@ -1,0 +1,1139 @@
+"""Stage V: final scenario experiments and locked-test evaluation."""
+
+from __future__ import annotations
+
+import json
+import logging
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from src.config import (
+    CHECKPOINTS,
+    DENOISING_FILTERS,
+    DESCRIPTIONS,
+    ENHANCEMENT_FILTERS,
+    FIGURES,
+    PARAMS,
+    PRIMARY_STRENGTH,
+    RESULTS,
+    ROOT,
+    SEED,
+)
+from src.data.prepare_dataset import get_input_column, load_prepared_manifest, resolve_dataset_path
+from src.filters.denoising import apply_denoising
+from src.filters.enhancement import apply_enhancement
+from src.filters.tuning import (
+    TUNING_DIR,
+    _load_validation_pairs,
+    _rank_metrics,
+    select_tuning_rows,
+)
+from src.metrics.metrics import lpips_distance_batch, psnr, ssim, time_inference
+from src.utils import (
+    config_hash,
+    ensure_dir,
+    get_device,
+    load_image_rgb,
+    load_json,
+    save_json,
+)
+
+logger = logging.getLogger(__name__)
+
+STAGE_V_DIR = RESULTS / "stage_V"
+PIPELINE_TUNING_DIR = STAGE_V_DIR / "pipeline_tuning"
+METHOD_CACHE_DIR = STAGE_V_DIR / "method_cache"
+FIGURES_DIR = FIGURES / "stage_V"
+STAGE_V_SUMMARY_PATH = STAGE_V_DIR / "summary.json"
+PIPELINE_TUNING_SUMMARY_PATH = STAGE_V_DIR / "pipeline_tuning_summary.json"
+PIPELINE_TUNING_CSV_PATH = STAGE_V_DIR / "pipeline_tuning.csv"
+ALL_METHODS_OVERALL_PATH = STAGE_V_DIR / "all_methods_overall.csv"
+METADATA_PATH = STAGE_V_DIR / "metadata.json"
+
+PIPELINE_FAMILY_TOP_K = 2
+PIPELINE_PARAM_TOP_K = 2
+PIPELINE_TUNING_MAX_IMAGES = 12
+TIMING_WARMUP = 1
+TIMING_REPEATS = 5
+
+SCENARIO_ORDER = (
+    "V1_brightening_only",
+    "V2_denoising_only",
+    "V3_brighten_then_denoise",
+    "V4_denoise_then_brighten",
+)
+
+SCENARIO_DEFINITIONS = {
+    "V1_brightening_only": {
+        "number": "V.1",
+        "title": "Brightening only",
+        "input_condition": "dark",
+        "input_label": "Dark Low",
+        "classical_kind": "enhancement",
+        "pipeline_order": None,
+    },
+    "V2_denoising_only": {
+        "number": "V.2",
+        "title": "Denoising only",
+        "input_condition": "noisy_only",
+        "input_label": "Noisy Normal (medium)",
+        "classical_kind": "denoising",
+        "pipeline_order": None,
+    },
+    "V3_brighten_then_denoise": {
+        "number": "V.3",
+        "title": "Brightening then denoising",
+        "input_condition": "dark_noisy",
+        "input_label": "Dark + noisy (medium)",
+        "classical_kind": None,
+        "pipeline_order": "brighten_then_denoise",
+    },
+    "V4_denoise_then_brighten": {
+        "number": "V.4",
+        "title": "Denoising then brightening",
+        "input_condition": "dark_noisy",
+        "input_label": "Dark + noisy (medium)",
+        "classical_kind": None,
+        "pipeline_order": "denoise_then_brighten",
+    },
+}
+
+NETWORK_VARIANTS = {
+    ("denoiser", "c04_dropout_0"): {
+        "candidate": "c04_dropout_0",
+        "role": "baseline",
+        "ensemble_path": CHECKPOINTS / "denoiser" / "ensemble.json",
+        "label": "Denoiser U-Net c04 ensemble",
+        "short_label": "Den c04",
+    },
+    ("denoiser", "n02_w48_d3"): {
+        "candidate": "n02_w48_d3",
+        "role": "selected_extension",
+        "ensemble_path": CHECKPOINTS / "stage_IV_extension" / "denoiser" / "n02_w48_d3" / "ensemble.json",
+        "label": "Denoiser U-Net n02 ensemble",
+        "short_label": "Den n02",
+    },
+    ("enhancer", "c04_dropout_0"): {
+        "candidate": "c04_dropout_0",
+        "role": "baseline",
+        "ensemble_path": CHECKPOINTS / "enhancer" / "ensemble.json",
+        "label": "Enhancer U-Net c04 ensemble",
+        "short_label": "Enh c04",
+    },
+    ("enhancer", "n02_w48_d3"): {
+        "candidate": "n02_w48_d3",
+        "role": "selected_extension",
+        "ensemble_path": CHECKPOINTS / "stage_IV_extension" / "enhancer" / "n02_w48_d3" / "ensemble.json",
+        "label": "Enhancer U-Net n02 ensemble",
+        "short_label": "Enh n02",
+    },
+    ("joint", "c04_dropout_0"): {
+        "candidate": "c04_dropout_0",
+        "role": "baseline",
+        "ensemble_path": CHECKPOINTS / "joint" / "ensemble.json",
+        "label": "Joint U-Net c04 ensemble",
+        "short_label": "Joint c04",
+    },
+    ("joint", "n03_w64_d3"): {
+        "candidate": "n03_w64_d3",
+        "role": "selected_extension",
+        "ensemble_path": CHECKPOINTS / "stage_IV_extension" / "joint" / "n03_w64_d3" / "ensemble.json",
+        "label": "Joint U-Net n03 ensemble",
+        "short_label": "Joint n03",
+    },
+    ("joint", "n07_w64_d4"): {
+        "candidate": "n07_w64_d4",
+        "role": "comparison_extension",
+        "ensemble_path": CHECKPOINTS / "stage_IV_extension" / "joint" / "n07_w64_d4" / "ensemble.json",
+        "label": "Joint U-Net n07 ensemble",
+        "short_label": "Joint n07",
+    },
+}
+
+SCENARIO_NETWORKS = {
+    "V1_brightening_only": [
+        ("enhancer", "c04_dropout_0"),
+        ("enhancer", "n02_w48_d3"),
+        ("joint", "c04_dropout_0"),
+        ("joint", "n03_w64_d3"),
+        ("joint", "n07_w64_d4"),
+    ],
+    "V2_denoising_only": [
+        ("denoiser", "c04_dropout_0"),
+        ("denoiser", "n02_w48_d3"),
+        ("joint", "c04_dropout_0"),
+        ("joint", "n03_w64_d3"),
+        ("joint", "n07_w64_d4"),
+    ],
+    "V3_brighten_then_denoise": [
+        ("enhancer", "denoiser", "c04_dropout_0"),
+        ("enhancer", "denoiser", "n02_w48_d3"),
+        ("joint", "c04_dropout_0"),
+        ("joint", "n03_w64_d3"),
+        ("joint", "n07_w64_d4"),
+    ],
+    "V4_denoise_then_brighten": [
+        ("denoiser", "enhancer", "c04_dropout_0"),
+        ("denoiser", "enhancer", "n02_w48_d3"),
+        ("joint", "c04_dropout_0"),
+        ("joint", "n03_w64_d3"),
+        ("joint", "n07_w64_d4"),
+    ],
+}
+
+SHORT_FILTER_LABELS = {
+    "gamma": "Gamma",
+    "histeq": "Hist eq",
+    "clahe": "CLAHE",
+    "retinex": "Retinex",
+    "lime": "LIME",
+    "msrcr": "MSRCR",
+    "gaussian": "Gaussian",
+    "median": "Median",
+    "bilateral": "Bilateral",
+    "nlm": "NLM",
+    "bm3d": "BM3D",
+}
+
+_ENSEMBLE_CACHE: dict[tuple[str, str, str], object] = {}
+
+
+def _stage_v_config(profile: dict, scenario_ids: tuple[str, ...] = SCENARIO_ORDER) -> dict:
+    return {
+        "seed": SEED,
+        "profile": profile["name"],
+        "primary_strength": PRIMARY_STRENGTH,
+        "scenario_ids": list(scenario_ids),
+        "locked_test_rows": 215,
+        "pipeline_family_top_k": PIPELINE_FAMILY_TOP_K,
+        "pipeline_param_top_k": PIPELINE_PARAM_TOP_K,
+        "pipeline_tuning_max_images": PIPELINE_TUNING_MAX_IMAGES,
+        "timing_warmup": TIMING_WARMUP,
+        "timing_repeats": TIMING_REPEATS,
+        "selection_rule": (
+            "validation-only mean rank across PSNR, SSIM, LPIPS with PSNR tie-break; "
+            "locked test used once for final comparison"
+        ),
+    }
+
+
+def _relative_path(path: Path) -> str:
+    return Path(path).resolve().relative_to(ROOT.resolve()).as_posix()
+
+
+def _params_path(kind: str, family: str, condition_tag: str) -> Path:
+    return PARAMS / family / f"{condition_tag}.json"
+
+
+def _pipeline_params_path(pipeline_id: str) -> Path:
+    return PARAMS / "pipelines" / pipeline_id / f"dark_noisy_{PRIMARY_STRENGTH}.json"
+
+
+def _apply_filter(kind: str, family: str, image: np.ndarray, params: dict) -> np.ndarray:
+    if kind == "enhancement":
+        return apply_enhancement(family, image, params)
+    if kind == "denoising":
+        return apply_denoising(family, image, params)
+    raise ValueError(f"Unknown filter kind: {kind}")
+
+
+def _load_filter_params(kind: str, family: str, condition_tag: str) -> dict:
+    path = _params_path(kind, family, condition_tag)
+    if not path.exists():
+        raise FileNotFoundError(f"Missing tuned filter parameters: {path}")
+    return load_json(path)["params"]
+
+
+def select_top_filter_families(tuning_summary: dict, kind: str, top_k: int = 2) -> list[str]:
+    """Select top filter families using validation-only global mean rank."""
+    key = "selected_enhancement" if kind == "enhancement" else "selected_denoising"
+    records = tuning_summary.get(key, [])
+    if not records:
+        raise ValueError(f"No selected records for {kind} in tuning summary")
+    ordered = sorted(
+        records,
+        key=lambda record: (
+            float(record.get("global_mean_rank", float("inf"))),
+            -float(record.get("psnr_mean", 0.0)),
+            str(record.get("family", "")),
+        ),
+    )
+    families = []
+    for record in ordered:
+        family = str(record["family"])
+        if family not in families:
+            families.append(family)
+        if len(families) >= top_k:
+            break
+    return families
+
+
+def _top_parameters_for_family(kind: str, family: str, top_k: int = 2) -> list[dict]:
+    csv_name = "enhancement_dark.csv" if kind == "enhancement" else "denoising_noisy_only.csv"
+    path = TUNING_DIR / csv_name
+    if not path.exists():
+        raise FileNotFoundError(f"Missing Stage III tuning results: {path}")
+    frame = pd.read_csv(path)
+    subset = frame.loc[frame["family"] == family].copy()
+    subset = subset.sort_values(
+        ["within_family_mean_rank", "mean_psnr"], ascending=[True, False]
+    )
+    params = []
+    seen = set()
+    for value in subset["params_json"].tolist():
+        if value in seen:
+            continue
+        seen.add(value)
+        params.append(json.loads(value))
+        if len(params) >= top_k:
+            break
+    if not params:
+        raise ValueError(f"No tuned parameters found for {kind}/{family}")
+    return params
+
+
+def build_pipeline_specs(tuning_summary: dict | None = None) -> list[dict]:
+    """Build the eight brighten/denoise and denoise/brighten pipeline specs."""
+    if tuning_summary is None:
+        tuning_summary = load_json(TUNING_DIR / "summary.json")
+    top_enhancement = select_top_filter_families(
+        tuning_summary, "enhancement", PIPELINE_FAMILY_TOP_K
+    )
+    top_denoising = select_top_filter_families(
+        tuning_summary, "denoising", PIPELINE_FAMILY_TOP_K
+    )
+    specs = []
+    orders = (
+        ("brighten_then_denoise", "enhancement", top_enhancement, "denoising", top_denoising),
+        ("denoise_then_brighten", "denoising", top_denoising, "enhancement", top_enhancement),
+    )
+    for order, first_kind, first_families, second_kind, second_families in orders:
+        for first_family in first_families:
+            for second_family in second_families:
+                pipeline_id = f"{first_family}_then_{second_family}"
+                steps = [
+                    {"kind": first_kind, "filter": first_family},
+                    {"kind": second_kind, "filter": second_family},
+                ]
+                specs.append(
+                    {
+                        "pipeline_id": pipeline_id,
+                        "order": order,
+                        "first_kind": first_kind,
+                        "first_family": first_family,
+                        "second_kind": second_kind,
+                        "second_family": second_family,
+                        "steps": steps,
+                    }
+                )
+    return specs
+
+
+def _pipeline_tuning_config(profile: dict, sample_ids: list[str]) -> dict:
+    return {
+        **_stage_v_config(profile, ("V3_brighten_then_denoise", "V4_denoise_then_brighten")),
+        "tuning_condition": "dark_noisy",
+        "tuning_sample_ids": sample_ids,
+        "tuning_sample_count": len(sample_ids),
+        "pipeline_family_top_k": PIPELINE_FAMILY_TOP_K,
+        "pipeline_param_top_k": PIPELINE_PARAM_TOP_K,
+        "pipeline_tuning_max_images": PIPELINE_TUNING_MAX_IMAGES,
+    }
+
+
+def _pipeline_tuning_rows(manifest: pd.DataFrame) -> pd.DataFrame:
+    profile = {"tuning_max_images": PIPELINE_TUNING_MAX_IMAGES}
+    rows = select_tuning_rows(manifest, profile)
+    return rows
+
+
+def _load_pipeline_tuning_summary_if_valid(profile: dict) -> dict | None:
+    if not PIPELINE_TUNING_SUMMARY_PATH.exists():
+        return None
+    summary = load_json(PIPELINE_TUNING_SUMMARY_PATH)
+    params_paths = [
+        _pipeline_params_path(spec["pipeline_id"]) for spec in build_pipeline_specs()
+    ]
+    if not all(path.exists() for path in params_paths):
+        return None
+    sample_ids = summary.get("tuning_sample_ids", [])
+    config = _pipeline_tuning_config(profile, sample_ids)
+    if config_hash(config) != summary.get("config_hash"):
+        return None
+    return summary
+
+
+def run_stage_v_pipeline_tuning(
+    profile: dict | str | None = None,
+    force: bool = False,
+) -> dict:
+    """Tune best params for four ordered classical pipelines on validation dark+noisy data."""
+    from src.config import get_profile
+
+    if profile is None:
+        profile = get_profile()
+    elif isinstance(profile, str):
+        profile = get_profile(profile)
+    if not force:
+        cached = _load_pipeline_tuning_summary_if_valid(profile)
+        if cached is not None:
+            logger.info("Stage V pipeline tuning already up to date; reusing artifacts")
+            return cached
+
+    ensure_dir(PIPELINE_TUNING_DIR)
+    manifest = load_prepared_manifest()
+    rows = _pipeline_tuning_rows(manifest)
+    pairs = _load_validation_pairs(rows, "dark_noisy", PRIMARY_STRENGTH)
+    targets = [pair["target"] for pair in pairs]
+    device = get_device(profile["device"])
+    tuning_summary = load_json(TUNING_DIR / "summary.json")
+    specs = build_pipeline_specs(tuning_summary)
+    sample_ids = rows["image_id"].tolist()
+    config = _pipeline_tuning_config(profile, sample_ids)
+
+    all_candidate_frames = []
+    selected_records = []
+    for spec in specs:
+        pipeline_id = spec["pipeline_id"]
+        first_candidates = _top_parameters_for_family(
+            spec["first_kind"], spec["first_family"], PIPELINE_PARAM_TOP_K
+        )
+        second_candidates = _top_parameters_for_family(
+            spec["second_kind"], spec["second_family"], PIPELINE_PARAM_TOP_K
+        )
+        logger.info(
+            "Tuning pipeline %s (%d x %d candidates on %d validation images)",
+            pipeline_id,
+            len(first_candidates),
+            len(second_candidates),
+            len(pairs),
+        )
+        records = []
+        for first_params in first_candidates:
+            first_params_json = json.dumps(first_params, sort_keys=True)
+            intermediates = [
+                _apply_filter(spec["first_kind"], spec["first_family"], pair["input"], first_params)
+                for pair in pairs
+            ]
+            for second_params in second_candidates:
+                second_params_json = json.dumps(second_params, sort_keys=True)
+                start = time.perf_counter()
+                predictions = [
+                    _apply_filter(
+                        spec["second_kind"], spec["second_family"], image, second_params
+                    )
+                    for image in intermediates
+                ]
+                psnr_values = np.asarray(
+                    [psnr(pred, target) for pred, target in zip(predictions, targets)]
+                )
+                ssim_values = np.asarray(
+                    [ssim(pred, target) for pred, target in zip(predictions, targets)]
+                )
+                lpips_values = lpips_distance_batch(
+                    predictions, targets, device=device, batch_size=4
+                )
+                elapsed = time.perf_counter() - start
+                record = {
+                    "pipeline_id": pipeline_id,
+                    "order": spec["order"],
+                    "first_kind": spec["first_kind"],
+                    "first_filter": spec["first_family"],
+                    "first_params_json": first_params_json,
+                    "second_kind": spec["second_kind"],
+                    "second_filter": spec["second_family"],
+                    "second_params_json": second_params_json,
+                    "params_json": json.dumps(
+                        [
+                            {
+                                "kind": spec["first_kind"],
+                                "filter": spec["first_family"],
+                                "params": first_params,
+                            },
+                            {
+                                "kind": spec["second_kind"],
+                                "filter": spec["second_family"],
+                                "params": second_params,
+                            },
+                        ],
+                        sort_keys=True,
+                    ),
+                    "mean_psnr": float(np.mean(psnr_values)),
+                    "std_psnr": float(np.std(psnr_values)),
+                    "mean_ssim": float(np.mean(ssim_values)),
+                    "std_ssim": float(np.std(ssim_values)),
+                    "mean_lpips": float(np.mean(lpips_values)),
+                    "std_lpips": float(np.std(lpips_values)),
+                    "n_images": int(len(pairs)),
+                    "elapsed_s": float(elapsed),
+                }
+                records.append(record)
+                logger.info(
+                    "%s candidate: PSNR %.3f SSIM %.4f LPIPS %.4f",
+                    pipeline_id,
+                    record["mean_psnr"],
+                    record["mean_ssim"],
+                    record["mean_lpips"],
+                )
+        ranked = _rank_metrics(pd.DataFrame(records)).sort_values(
+            ["mean_rank", "mean_psnr"], ascending=[True, False]
+        ).reset_index(drop=True)
+        ranked["is_selected"] = False
+        ranked.loc[0, "is_selected"] = True
+        ranked["condition"] = f"dark_noisy_{PRIMARY_STRENGTH}"
+        ranked["scan_order"] = spec["order"]
+        ranked.to_csv(PIPELINE_TUNING_DIR / f"{pipeline_id}.csv", index=False)
+        all_candidate_frames.append(ranked)
+        best = ranked.iloc[0]
+        first_params = json.loads(best["first_params_json"])
+        second_params = json.loads(best["second_params_json"])
+        params_path = _pipeline_params_path(pipeline_id)
+        steps = [
+            {
+                "kind": spec["first_kind"],
+                "filter": spec["first_family"],
+                "params": first_params,
+            },
+            {
+                "kind": spec["second_kind"],
+                "filter": spec["second_family"],
+                "params": second_params,
+            },
+        ]
+        save_json(
+            {
+                "pipeline": pipeline_id,
+                "order": spec["order"],
+                "steps": steps,
+                "input_condition": "dark_noisy",
+                "noise_strength": PRIMARY_STRENGTH,
+                "target": "clean_normal",
+                "validation": {
+                    "psnr_mean": float(best["mean_psnr"]),
+                    "psnr_std": float(best["std_psnr"]),
+                    "ssim_mean": float(best["mean_ssim"]),
+                    "ssim_std": float(best["std_ssim"]),
+                    "lpips_mean": float(best["mean_lpips"]),
+                    "lpips_std": float(best["std_lpips"]),
+                    "within_pipeline_rank_psnr": float(best["rank_psnr"]),
+                    "within_pipeline_rank_ssim": float(best["rank_ssim"]),
+                    "within_pipeline_rank_lpips": float(best["rank_lpips"]),
+                    "within_pipeline_mean_rank": float(best["mean_rank"]),
+                    "rank_scope": "within_pipeline",
+                    "n_images": int(best["n_images"]),
+                },
+                "selection_rule": (
+                    "within-pipeline mean rank across PSNR, SSIM, LPIPS; PSNR tie-break; "
+                    "candidate pools from top validation-ranked Stage III parameters"
+                ),
+                "candidates_tested": int(len(ranked)),
+                "tuning_sample_count": int(len(rows)),
+                "tuning_sample_ids": sample_ids,
+                "profile": profile["name"],
+                "seed": SEED,
+            },
+            params_path,
+        )
+        selected_records.append(
+            {
+                "pipeline_id": pipeline_id,
+                "order": spec["order"],
+                "steps": steps,
+                "psnr_mean": float(best["mean_psnr"]),
+                "ssim_mean": float(best["mean_ssim"]),
+                "lpips_mean": float(best["mean_lpips"]),
+                "within_pipeline_mean_rank": float(best["mean_rank"]),
+                "params_path": _relative_path(params_path),
+            }
+        )
+    combined = pd.concat(all_candidate_frames, ignore_index=True)
+    combined.to_csv(PIPELINE_TUNING_CSV_PATH, index=False)
+    summary = {
+        "status": "complete",
+        "config_hash": config_hash(config),
+        "config": config,
+        "tuning_condition": "dark_noisy",
+        "noise_strength": PRIMARY_STRENGTH,
+        "tuning_sample_count": int(len(rows)),
+        "tuning_sample_ids": sample_ids,
+        "top_enhancement_families": select_top_filter_families(
+            tuning_summary, "enhancement", PIPELINE_FAMILY_TOP_K
+        ),
+        "top_denoising_families": select_top_filter_families(
+            tuning_summary, "denoising", PIPELINE_FAMILY_TOP_K
+        ),
+        "selected_pipelines": selected_records,
+        "selection_source": (
+            "Validation-only Stage III tuning summary global mean rank selects top-2 "
+            "enhancement and denoising families; pipeline parameters are then tuned "
+            "on the deterministic 12-image validation fold-0 dark+noisy subset."
+        ),
+    }
+    save_json(summary, PIPELINE_TUNING_SUMMARY_PATH)
+    return summary
+
+
+def _variant_short_name(candidate: str) -> str:
+    return str(candidate).split("_", 1)[0]
+
+
+def _network_details(network: str, candidate: str) -> dict:
+    variant = NETWORK_VARIANTS[(network, candidate)]
+    return {
+        "method_type": "network_ensemble",
+        "network": network,
+        "candidate": candidate,
+        "role": variant["role"],
+        "ensemble_path": _relative_path(variant["ensemble_path"]),
+    }
+
+
+def _get_ensemble(network: str, candidate: str, device):
+    from src.models.ensemble import load_ensemble
+
+    variant = NETWORK_VARIANTS[(network, candidate)]
+    key = (network, str(variant["ensemble_path"]), str(device))
+    if key not in _ENSEMBLE_CACHE:
+        _ENSEMBLE_CACHE[key] = load_ensemble(
+            network,
+            device=device,
+            ensemble_path=variant["ensemble_path"],
+        )
+    return _ENSEMBLE_CACHE[key]
+
+
+def _make_filter_callable(kind: str, family: str, params: dict):
+    def run(image: np.ndarray) -> np.ndarray:
+        return _apply_filter(kind, family, image, params)
+
+    return run
+
+
+def _make_pipeline_callable(steps: list[dict]):
+    def run(image: np.ndarray) -> np.ndarray:
+        output = image
+        for step in steps:
+            output = _apply_filter(step["kind"], step["filter"], output, step["params"])
+        return output
+
+    return run
+
+
+def _make_network_callable(network: str, candidate: str, device, use_amp: bool):
+    def run(image: np.ndarray) -> np.ndarray:
+        ensemble = _get_ensemble(network, candidate, device)
+        return ensemble.predict(image, use_amp=use_amp)
+
+    return run
+
+
+def build_scenario_methods(
+    scenario_id: str,
+    profile: dict | None = None,
+) -> list[dict]:
+    """Construct all method definitions and callables for one Stage V scenario."""
+    from src.config import get_profile
+
+    if scenario_id not in SCENARIO_DEFINITIONS:
+        raise ValueError(f"Unknown Stage V scenario: {scenario_id}")
+    if profile is None:
+        profile = get_profile()
+    elif isinstance(profile, str):
+        profile = get_profile(profile)
+    definition = SCENARIO_DEFINITIONS[scenario_id]
+    condition = definition["input_condition"]
+    device = get_device(profile["device"])
+    use_amp = bool(profile.get("mixed_precision", False)) and device.type == "cuda"
+    methods: list[dict] = []
+
+    if definition["classical_kind"] is not None:
+        kind = definition["classical_kind"]
+        families = (
+            ENHANCEMENT_FILTERS if kind == "enhancement" else DENOISING_FILTERS
+        )
+        condition_tag = "dark" if kind == "enhancement" else f"noisy_only_{PRIMARY_STRENGTH}"
+        for family in families:
+            params = _load_filter_params(kind, family, condition_tag)
+            params_path = _params_path(kind, family, condition_tag)
+            methods.append(
+                {
+                    "method": f"classical_{family}",
+                    "method_label": DESCRIPTIONS.get(family, family),
+                    "short_label": SHORT_FILTER_LABELS.get(family, family),
+                    "group": "classical",
+                    "family": family,
+                    "details": {
+                        "method_type": "classical_filter",
+                        "kind": kind,
+                        "filter": family,
+                        "params": params,
+                        "params_path": _relative_path(params_path),
+                    },
+                    "callable": _make_filter_callable(kind, family, params),
+                }
+            )
+    else:
+        order = definition["pipeline_order"]
+        for spec in build_pipeline_specs():
+            if spec["order"] != order:
+                continue
+            params_path = _pipeline_params_path(spec["pipeline_id"])
+            if not params_path.exists():
+                run_stage_v_pipeline_tuning(profile=profile, force=False)
+            payload = load_json(params_path)
+            steps = payload["steps"]
+            first_short = SHORT_FILTER_LABELS.get(steps[0]["filter"], steps[0]["filter"])
+            second_short = SHORT_FILTER_LABELS.get(steps[1]["filter"], steps[1]["filter"])
+            methods.append(
+                {
+                    "method": f"pipeline_{spec['pipeline_id']}",
+                    "method_label": f"{first_short} then {second_short}",
+                    "short_label": f"{first_short} then {second_short}",
+                    "group": "pipeline",
+                    "family": "pipeline",
+                    "details": {
+                        "method_type": "classical_pipeline",
+                        "pipeline_id": spec["pipeline_id"],
+                        "order": spec["order"],
+                        "steps": steps,
+                        "params_path": _relative_path(params_path),
+                    },
+                    "callable": _make_pipeline_callable(steps),
+                }
+            )
+
+    for entry in SCENARIO_NETWORKS[scenario_id]:
+        if len(entry) == 2:
+            network, candidate = entry
+            short = _variant_short_name(candidate)
+            variant = NETWORK_VARIANTS[(network, candidate)]
+            methods.append(
+                {
+                    "method": f"cnn_{network}_{short}",
+                    "method_label": variant["label"],
+                    "short_label": variant["short_label"],
+                    "group": "network",
+                    "family": network,
+                    "details": _network_details(network, candidate),
+                    "callable": _make_network_callable(network, candidate, device, use_amp),
+                }
+            )
+        else:
+            first_network, second_network, candidate = entry
+            short = _variant_short_name(candidate)
+            first_variant = NETWORK_VARIANTS[(first_network, candidate)]
+            second_variant = NETWORK_VARIANTS[(second_network, candidate)]
+            first_callable = _make_network_callable(
+                first_network, candidate, device, use_amp
+            )
+            second_callable = _make_network_callable(
+                second_network, candidate, device, use_amp
+            )
+
+            def run_cascade(image: np.ndarray, first=first_callable, second=second_callable):
+                return second(first(image))
+
+            methods.append(
+                {
+                    "method": f"cnn_{first_network}_then_{second_network}_{short}",
+                    "method_label": (
+                        f"{first_variant['label'].replace(' ensemble', '')} then "
+                        f"{second_variant['short_label']} ensemble"
+                    ),
+                    "short_label": (
+                        f"{first_variant['short_label']} then {second_variant['short_label']}"
+                    ),
+                    "group": "network",
+                    "family": "cascade",
+                    "details": {
+                        "method_type": "network_cascade",
+                        "steps": [
+                            _network_details(first_network, candidate),
+                            _network_details(second_network, candidate),
+                        ],
+                    },
+                    "callable": run_cascade,
+                }
+            )
+    return methods
+
+
+def _load_test_rows(manifest: pd.DataFrame) -> pd.DataFrame:
+    rows = manifest.loc[manifest["split"] == "test"].copy()
+    rows = rows.sort_values("image_id").reset_index(drop=True)
+    if len(rows) != 215:
+        logger.warning("Expected 215 locked test images; found %d", len(rows))
+    return rows
+
+
+def _method_public_info(method: dict) -> dict:
+    return {
+        "method": method["method"],
+        "method_label": method["method_label"],
+        "short_label": method["short_label"],
+        "group": method["group"],
+        "family": method["family"],
+        "details": method["details"],
+    }
+
+
+def _aggregate_method_rows(
+    records: list[dict],
+    methods: list[dict],
+    timings: dict[str, dict],
+) -> pd.DataFrame:
+    frame = pd.DataFrame(records)
+    aggregate_rows = []
+    source_order = sorted(frame["dataset_source"].unique().tolist())
+    for order, method in enumerate(methods):
+        method_id = method["method"]
+        subset = frame.loc[frame["method"] == method_id]
+        groups = [("overall", subset)]
+        groups.extend((source, subset.loc[subset["dataset_source"] == source]) for source in source_order)
+        for source, group in groups:
+            row = {
+                "scenario": group["scenario"].iloc[0],
+                "method": method_id,
+                "method_label": method["method_label"],
+                "short_label": method["short_label"],
+                "group": method["group"],
+                "family": method["family"],
+                "method_order": order,
+                "dataset_source": source,
+                "n_images": int(len(group)),
+                "inference_ms": float(timings[method_id]["time_ms"]),
+            }
+            for metric in ("psnr", "ssim", "lpips"):
+                values = group[metric].astype(float)
+                row[f"{metric}_mean"] = float(values.mean())
+                row[f"{metric}_std"] = float(np.std(values.to_numpy(dtype=float), ddof=0))
+            aggregate_rows.append(row)
+    return pd.DataFrame(aggregate_rows)
+
+
+def _method_cache_signature(
+    scenario_id: str,
+    method: dict,
+    profile: dict,
+    test_rows: pd.DataFrame,
+) -> str:
+    return config_hash(
+        {
+            "scenario": scenario_id,
+            "method": _method_public_info(method),
+            "profile": profile["name"],
+            "seed": SEED,
+            "test_ids": test_rows["image_id"].tolist(),
+            "timing_warmup": TIMING_WARMUP,
+            "timing_repeats": TIMING_REPEATS,
+        }
+    )
+
+
+def _load_cached_method(
+    scenario_id: str,
+    method: dict,
+    signature: str,
+) -> tuple[pd.DataFrame, dict] | None:
+    csv_path = METHOD_CACHE_DIR / f"{scenario_id}__{method['method']}.csv"
+    meta_path = METHOD_CACHE_DIR / f"{scenario_id}__{method['method']}.json"
+    if not csv_path.exists() or not meta_path.exists():
+        return None
+    meta = load_json(meta_path)
+    if meta.get("signature") != signature:
+        return None
+    frame = pd.read_csv(csv_path)
+    timing = meta["timing"]
+    return frame, timing
+
+
+def _save_cached_method(
+    scenario_id: str,
+    method: dict,
+    signature: str,
+    frame: pd.DataFrame,
+    timing: dict,
+) -> None:
+    ensure_dir(METHOD_CACHE_DIR)
+    csv_path = METHOD_CACHE_DIR / f"{scenario_id}__{method['method']}.csv"
+    meta_path = METHOD_CACHE_DIR / f"{scenario_id}__{method['method']}.json"
+    frame.to_csv(csv_path, index=False)
+    save_json(
+        {
+            "signature": signature,
+            "scenario": scenario_id,
+            "method": method["method"],
+            "timing": timing,
+        },
+        meta_path,
+    )
+
+
+def evaluate_scenario(
+    scenario_id: str,
+    profile: dict | None = None,
+    force: bool = False,
+) -> dict:
+    """Evaluate all methods for one scenario on the locked test split."""
+    from src.config import get_profile
+
+    if scenario_id not in SCENARIO_DEFINITIONS:
+        raise ValueError(f"Unknown Stage V scenario: {scenario_id}")
+    if profile is None:
+        profile = get_profile()
+    elif isinstance(profile, str):
+        profile = get_profile(profile)
+    definition = SCENARIO_DEFINITIONS[scenario_id]
+    if definition["pipeline_order"] is not None:
+        run_stage_v_pipeline_tuning(profile=profile, force=False)
+
+    manifest = load_prepared_manifest()
+    test_rows = _load_test_rows(manifest)
+    if profile.get("max_test_images") is not None:
+        test_rows = test_rows.head(int(profile["max_test_images"])).reset_index(drop=True)
+        logger.warning(
+            "Stage V test evaluation capped to %d images by profile %s",
+            len(test_rows),
+            profile["name"],
+        )
+    condition = definition["input_condition"]
+    input_column = get_input_column(condition, PRIMARY_STRENGTH)
+    input_images = [load_image_rgb(resolve_dataset_path(row[input_column])) for _, row in test_rows.iterrows()]
+    target_images = [load_image_rgb(resolve_dataset_path(row["clean_path"])) for _, row in test_rows.iterrows()]
+    methods = build_scenario_methods(scenario_id, profile=profile)
+    logger.info(
+        "Stage V %s: %d test images, %d methods, input %s",
+        scenario_id,
+        len(test_rows),
+        len(methods),
+        input_column,
+    )
+    device = get_device(profile["device"])
+    records: list[dict] = []
+    timings: dict[str, dict] = {}
+    for method in methods:
+        signature = _method_cache_signature(scenario_id, method, profile, test_rows)
+        cached = None if force else _load_cached_method(scenario_id, method, signature)
+        if cached is not None:
+            frame, timing = cached
+            logger.info("Stage V %s/%s loaded from method cache", scenario_id, method["method"])
+        else:
+            logger.info("Stage V %s/%s evaluating %d images", scenario_id, method["method"], len(test_rows))
+            predictions = []
+            for index, image in enumerate(input_images):
+                predictions.append(method["callable"](image))
+                if (index + 1) % 25 == 0 or index + 1 == len(input_images):
+                    logger.info(
+                        "Stage V %s/%s prediction %d/%d",
+                        scenario_id,
+                        method["method"],
+                        index + 1,
+                        len(input_images),
+                    )
+            psnr_values = [psnr(pred, target) for pred, target in zip(predictions, target_images)]
+            ssim_values = [ssim(pred, target) for pred, target in zip(predictions, target_images)]
+            lpips_values = lpips_distance_batch(
+                predictions, target_images, device=device, batch_size=8
+            )
+            frame = pd.DataFrame(
+                [
+                    {
+                        "scenario": scenario_id,
+                        "method": method["method"],
+                        "group": method["group"],
+                        "family": method["family"],
+                        "image_id": row["image_id"],
+                        "dataset_source": row["dataset_source"],
+                        "psnr": float(psnr_values[index]),
+                        "ssim": float(ssim_values[index]),
+                        "lpips": float(lpips_values[index]),
+                    }
+                    for index, (_, row) in enumerate(test_rows.iterrows())
+                ]
+            )
+            timing_image_index = 0
+            timing_device = device if method["group"] == "network" else "cpu"
+            timing_result = time_inference(
+                method["callable"],
+                input_images[timing_image_index],
+                device=timing_device,
+                warmup=TIMING_WARMUP,
+                repeats=TIMING_REPEATS,
+            )
+            timing = {
+                "time_ms": timing_result["time_ms"],
+                "time_mean_ms": timing_result["time_mean_ms"],
+                "time_std_ms": timing_result["time_std_ms"],
+                "warmup": TIMING_WARMUP,
+                "repeats": TIMING_REPEATS,
+                "timing_image_id": str(test_rows.iloc[timing_image_index]["image_id"]),
+                "device": str(timing_device),
+            }
+            _save_cached_method(scenario_id, method, signature, frame, timing)
+        timings[method["method"]] = timing
+        records.extend(frame.to_dict(orient="records"))
+
+    per_image = pd.DataFrame(records)
+    aggregate = _aggregate_method_rows(records, methods, timings)
+    output_dir = ensure_dir(STAGE_V_DIR)
+    per_image.to_csv(output_dir / f"{scenario_id}.csv", index=False)
+    aggregate.to_csv(output_dir / f"{scenario_id}_aggregate.csv", index=False)
+
+    public_methods = []
+    for method in methods:
+        info = _method_public_info(method)
+        info["timing"] = timings[method["method"]]
+        public_methods.append(info)
+
+    overall_aggregate = aggregate.loc[aggregate["dataset_source"] == "overall"].copy()
+    summary = {
+        "status": "complete",
+        "scenario": scenario_id,
+        "number": definition["number"],
+        "title": definition["title"],
+        "scope": "locked_test",
+        "input_condition": condition,
+        "input_column": input_column,
+        "input_label": definition["input_label"],
+        "noise_strength": PRIMARY_STRENGTH,
+        "target": "clean_normal",
+        "n_images": int(len(test_rows)),
+        "dataset_counts": test_rows["dataset_source"].value_counts().sort_index().to_dict(),
+        "timing_protocol": {
+            "warmup": TIMING_WARMUP,
+            "repeats": TIMING_REPEATS,
+            "batch_size": 1,
+            "statistic": "median",
+            "io_excluded": True,
+        },
+        "methods": public_methods,
+        "aggregate": aggregate.to_dict(orient="records"),
+        "overall": {
+            row["method"]: {
+                "method_label": row["method_label"],
+                "group": row["group"],
+                "family": row["family"],
+                "psnr_mean": float(row["psnr_mean"]),
+                "psnr_std": float(row["psnr_std"]),
+                "ssim_mean": float(row["ssim_mean"]),
+                "ssim_std": float(row["ssim_std"]),
+                "lpips_mean": float(row["lpips_mean"]),
+                "lpips_std": float(row["lpips_std"]),
+                "inference_ms": float(row["inference_ms"]),
+                "n_images": int(row["n_images"]),
+            }
+            for _, row in overall_aggregate.iterrows()
+        },
+        "by_dataset_source": {
+            str(source): {
+                row["method"]: {
+                    "method_label": row["method_label"],
+                    "group": row["group"],
+                    "family": row["family"],
+                    "psnr_mean": float(row["psnr_mean"]),
+                    "psnr_std": float(row["psnr_std"]),
+                    "ssim_mean": float(row["ssim_mean"]),
+                    "ssim_std": float(row["ssim_std"]),
+                    "lpips_mean": float(row["lpips_mean"]),
+                    "lpips_std": float(row["lpips_std"]),
+                    "inference_ms": float(row["inference_ms"]),
+                    "n_images": int(row["n_images"]),
+                }
+                for _, row in aggregate.loc[aggregate["dataset_source"] == source].iterrows()
+            }
+            for source in sorted(aggregate["dataset_source"].unique().tolist())
+            if source != "overall"
+        },
+    }
+    save_json(summary, output_dir / f"{scenario_id}.json")
+    write_stage_v_overall_summary()
+    try:
+        from src.experiments.reporting import plot_stage_v_scenario
+
+        plot_stage_v_scenario(scenario_id)
+    except Exception as error:  # pragma: no cover - plotting failure should not lose results
+        logger.warning("Stage V plotting failed for %s: %s", scenario_id, error)
+    return summary
+
+
+def run_stage_v_scenario(
+    scenario_id: str,
+    profile: dict | str | None = None,
+    force: bool = False,
+) -> dict:
+    """Public entry point used by notebook scenario cells."""
+    from src.config import get_profile
+
+    if profile is None:
+        profile = get_profile()
+    elif isinstance(profile, str):
+        profile = get_profile(profile)
+    if SCENARIO_DEFINITIONS[scenario_id]["pipeline_order"] is not None:
+        run_stage_v_pipeline_tuning(profile=profile, force=False)
+    return evaluate_scenario(scenario_id, profile=profile, force=force)
+
+
+def write_stage_v_overall_summary() -> dict | None:
+    records = []
+    completed = []
+    for scenario_id in SCENARIO_ORDER:
+        path = STAGE_V_DIR / f"{scenario_id}_aggregate.csv"
+        if not path.exists():
+            continue
+        frame = pd.read_csv(path)
+        frame = frame.loc[frame["dataset_source"] == "overall"].copy()
+        records.extend(frame.to_dict(orient="records"))
+        completed.append(scenario_id)
+    if not records:
+        return None
+    overall_frame = pd.DataFrame(records)
+    overall_frame.to_csv(ALL_METHODS_OVERALL_PATH, index=False)
+    summary = {
+        "completed_scenarios": completed,
+        "scenario_order": list(SCENARIO_ORDER),
+        "overall_methods": overall_frame.to_dict(orient="records"),
+    }
+    save_json(summary, STAGE_V_SUMMARY_PATH)
+    return summary
+
+
+def run_stage_v(
+    profile: dict | str | None = None,
+    force: bool = False,
+) -> dict:
+    """Run pipeline tuning and all four Stage V scenarios."""
+    from src.config import get_profile
+    from src.utils import environment_metadata
+
+    if profile is None:
+        profile = get_profile()
+    elif isinstance(profile, str):
+        profile = get_profile(profile)
+    ensure_dir(STAGE_V_DIR)
+    pipeline_summary = run_stage_v_pipeline_tuning(profile=profile, force=force)
+    scenario_summaries = {}
+    for scenario_id in SCENARIO_ORDER:
+        scenario_summaries[scenario_id] = run_stage_v_scenario(
+            scenario_id, profile=profile, force=force
+        )
+    overall = write_stage_v_overall_summary()
+    config = _stage_v_config(profile)
+    metadata = {
+        "status": "complete",
+        "config_hash": config_hash(config),
+        "config": config,
+        "pipeline_tuning_summary": pipeline_summary,
+        "scenario_summaries": list(scenario_summaries.keys()),
+        "environment": environment_metadata(),
+    }
+    save_json(metadata, METADATA_PATH)
+    return {
+        "status": "complete",
+        "config_hash": metadata["config_hash"],
+        "pipeline_tuning": pipeline_summary,
+        "scenarios": scenario_summaries,
+        "overall": overall,
+    }

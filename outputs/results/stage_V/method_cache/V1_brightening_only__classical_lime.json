@@ -1,0 +1,14 @@
+{
+  "signature": "880936775e0ffd8e",
+  "scenario": "V1_brightening_only",
+  "method": "classical_lime",
+  "timing": {
+    "time_ms": 13.278800062835217,
+    "time_mean_ms": 13.322440022602677,
+    "time_std_ms": 0.18404867453656004,
+    "warmup": 1,
+    "repeats": 5,
+    "timing_image_id": "LOLv1/test/1.png",
+    "device": "cpu"
+  }
+}

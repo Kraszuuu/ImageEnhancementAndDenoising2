@@ -1,0 +1,59 @@
+{
+  "pipeline": "lime_then_bm3d",
+  "order": "brighten_then_denoise",
+  "steps": [
+    {
+      "kind": "enhancement",
+      "filter": "lime",
+      "params": {
+        "eps": 0.001,
+        "gamma": 0.6,
+        "radius": 75
+      }
+    },
+    {
+      "kind": "denoising",
+      "filter": "bm3d",
+      "params": {
+        "profile": "np",
+        "sigma": 0.105
+      }
+    }
+  ],
+  "input_condition": "dark_noisy",
+  "noise_strength": "medium",
+  "target": "clean_normal",
+  "validation": {
+    "psnr_mean": 10.926734181844976,
+    "psnr_std": 2.086432989067623,
+    "ssim_mean": 0.14657160639762878,
+    "ssim_std": 0.10407861903537662,
+    "lpips_mean": 0.7242420812447866,
+    "lpips_std": 0.07522367201888959,
+    "within_pipeline_rank_psnr": 1.0,
+    "within_pipeline_rank_ssim": 1.0,
+    "within_pipeline_rank_lpips": 1.0,
+    "within_pipeline_mean_rank": 1.0,
+    "rank_scope": "within_pipeline",
+    "n_images": 12
+  },
+  "selection_rule": "within-pipeline mean rank across PSNR, SSIM, LPIPS; PSNR tie-break; candidate pools from top validation-ranked Stage III parameters",
+  "candidates_tested": 4,
+  "tuning_sample_count": 12,
+  "tuning_sample_ids": [
+    "LOLv1/train/616.png",
+    "LOLv1/train/84.png",
+    "LOLv2_Real/train/00163.png",
+    "LOLv2_Real/train/00293.png",
+    "LOLv2_Synthetic/train/r0b0cd69et.png",
+    "LOLv2_Synthetic/train/r0c764979t.png",
+    "LOLv2_Synthetic/train/r1297fd0bt.png",
+    "LOLv2_Synthetic/train/r16dca6f2t.png",
+    "LOLv2_Synthetic/train/r171d73aat.png",
+    "LOLv2_Synthetic/train/r179bb406t.png",
+    "LOLv2_Synthetic/train/r17b2f789t.png",
+    "LOLv2_Synthetic/train/r1d93553ct.png"
+  ],
+  "profile": "gpu_full",
+  "seed": 912600230
+}

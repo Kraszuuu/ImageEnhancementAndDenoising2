@@ -369,3 +369,299 @@ def plot_stage_iv_extension_search_results() -> Path:
     fig.savefig(output_path, dpi=130, bbox_inches="tight")
     plt.close(fig)
     return output_path
+
+STAGE_V_SCENARIO_ORDER = (
+    "V1_brightening_only",
+    "V2_denoising_only",
+    "V3_brighten_then_denoise",
+    "V4_denoise_then_brighten",
+)
+
+
+def _stage_v_paths():
+    from src.config import RESULTS
+
+    stage_dir = RESULTS / "stage_V"
+    return stage_dir, stage_dir / "figures"
+
+
+def stage_v_display_table(scenario_id: str, dataset_source: str = "overall") -> pd.DataFrame:
+    """Return formatted Stage V metrics for one scenario and dataset source."""
+    from src.config import RESULTS
+
+    path = RESULTS / "stage_V" / f"{scenario_id}_aggregate.csv"
+    if not path.exists():
+        raise FileNotFoundError(f"Missing Stage V aggregate results: {path}")
+    frame = pd.read_csv(path)
+    subset = frame.loc[frame["dataset_source"] == dataset_source].copy()
+    subset = subset.sort_values("method_order")
+    rows = []
+    for _, row in subset.iterrows():
+        rows.append(
+            {
+                "Method": row["method_label"],
+                "Group": row["group"],
+                "PSNR": f"{row['psnr_mean']:.3f} +- {row['psnr_std']:.3f}",
+                "SSIM": f"{row['ssim_mean']:.4f} +- {row['ssim_std']:.4f}",
+                "LPIPS": f"{row['lpips_mean']:.4f} +- {row['lpips_std']:.4f}",
+                "Inference ms": f"{row['inference_ms']:.2f}",
+                "Images": int(row["n_images"]),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def stage_v_source_table(
+    scenario_id: str,
+    metric: str = "psnr",
+    formatted: bool = True,
+) -> pd.DataFrame:
+    """Return per-dataset-source Stage V metrics in method-by-source form."""
+    from src.config import RESULTS
+
+    if metric not in ("psnr", "ssim", "lpips"):
+        raise ValueError(f"Unknown metric: {metric}")
+    path = RESULTS / "stage_V" / f"{scenario_id}_aggregate.csv"
+    if not path.exists():
+        raise FileNotFoundError(f"Missing Stage V aggregate results: {path}")
+    frame = pd.read_csv(path)
+    source_order = ["overall", "LOLv1", "LOLv2_Real", "LOLv2_Synthetic"]
+    sources = [source for source in source_order if source in frame["dataset_source"].unique()]
+    pivot_mean = frame.pivot(index="method_label", columns="dataset_source", values=f"{metric}_mean")
+    pivot_std = frame.pivot(index="method_label", columns="dataset_source", values=f"{metric}_std")
+    method_order = (
+        frame.drop_duplicates("method_label").sort_values("method_order")["method_label"].tolist()
+    )
+    pivot_mean = pivot_mean.reindex(index=method_order, columns=sources)
+    pivot_std = pivot_std.reindex(index=method_order, columns=sources)
+    if formatted:
+        decimals = 4 if metric == "ssim" else 3
+        result = pd.DataFrame(index=method_order)
+        for source in sources:
+            result[source] = [
+                f"{pivot_mean.loc[method, source]:.{decimals}f} +- {pivot_std.loc[method, source]:.{decimals}f}"
+                for method in method_order
+            ]
+        result.index.name = "Method"
+        result.columns = [
+            "Overall" if source == "overall" else source for source in result.columns
+        ]
+        return result.reset_index()
+    result = pivot_mean.reset_index()
+    result.columns = [
+        "Method" if col == "method_label" else ("Overall" if col == "overall" else col)
+        for col in result.columns
+    ]
+    return result
+
+
+def stage_v_pipeline_selection_table() -> pd.DataFrame:
+    """Return selected V.3 and V.4 pipeline parameters from validation tuning."""
+    from src.config import RESULTS
+    from src.utils import load_json
+
+    path = RESULTS / "stage_V" / "pipeline_tuning_summary.json"
+    if not path.exists():
+        raise FileNotFoundError(f"Missing Stage V pipeline tuning summary: {path}")
+    summary = load_json(path)
+    rows = []
+    for record in summary.get("selected_pipelines", []):
+        steps = record["steps"]
+        first = steps[0]
+        second = steps[1]
+        rows.append(
+            {
+                "Pipeline": f"{first['filter']} then {second['filter']} ({record['order']})",
+                "First params": _param_text(first["params"]),
+                "Second params": _param_text(second["params"]),
+                "PSNR": f"{record['psnr_mean']:.3f}",
+                "SSIM": f"{record['ssim_mean']:.4f}",
+                "LPIPS": f"{record['lpips_mean']:.4f}",
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def stage_v_overall_table() -> pd.DataFrame:
+    """Return formatted cross-scenario overall metrics table."""
+    from src.config import RESULTS
+
+    path = RESULTS / "stage_V" / "all_methods_overall.csv"
+    if not path.exists():
+        raise FileNotFoundError(f"Missing Stage V overall results: {path}")
+    frame = pd.read_csv(path)
+    scenario_order = {scenario: index for index, scenario in enumerate(STAGE_V_SCENARIO_ORDER)}
+    frame["_scenario_order"] = frame["scenario"].map(scenario_order)
+    frame = frame.sort_values(["_scenario_order", "method_order"])
+    rows = []
+    for _, row in frame.iterrows():
+        rows.append(
+            {
+                "Scenario": row["scenario"],
+                "Method": row["method_label"],
+                "Group": row["group"],
+                "PSNR": f"{row['psnr_mean']:.3f} +- {row['psnr_std']:.3f}",
+                "SSIM": f"{row['ssim_mean']:.4f} +- {row['ssim_std']:.4f}",
+                "LPIPS": f"{row['lpips_mean']:.4f} +- {row['lpips_std']:.4f}",
+                "Inference ms": f"{row['inference_ms']:.2f}",
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def plot_stage_v_metrics(scenario_id: str) -> Path:
+    """Plot overall PSNR vs LPIPS scatter for one Stage V scenario."""
+    from src.config import RESULTS
+
+    path = RESULTS / "stage_V" / f"{scenario_id}_aggregate.csv"
+    if not path.exists():
+        raise FileNotFoundError(f"Missing Stage V aggregate results: {path}")
+    frame = pd.read_csv(path)
+    overall = frame.loc[frame["dataset_source"] == "overall"].sort_values("method_order")
+    output_dir = ensure_dir(FIGURES / "stage_V")
+    group_colors = {
+        "classical": "#4C72B0",
+        "pipeline": "#DD8452",
+        "network": "#55A868",
+    }
+    fig, axis = plt.subplots(figsize=(9.0, 5.8))
+    for group, color in group_colors.items():
+        subset = overall.loc[overall["group"] == group]
+        if subset.empty:
+            continue
+        axis.scatter(
+            subset["psnr_mean"],
+            subset["lpips_mean"],
+            color=color,
+            s=60,
+            alpha=0.9,
+            label=group,
+        )
+    for _, row in overall.iterrows():
+        axis.annotate(
+            str(row["short_label"]),
+            (row["psnr_mean"], row["lpips_mean"]),
+            fontsize=7,
+            xytext=(4, 4),
+            textcoords="offset points",
+        )
+    axis.set_xlabel("Mean PSNR (higher is better)")
+    axis.set_ylabel("Mean LPIPS (lower is better)")
+    axis.set_title(f"Stage V {scenario_id}: overall PSNR vs LPIPS")
+    axis.grid(alpha=0.25)
+    axis.legend(fontsize=8)
+    fig.tight_layout()
+    output_path = output_dir / f"{scenario_id}_psnr_lpips.png"
+    fig.savefig(output_path, dpi=130, bbox_inches="tight")
+    plt.close(fig)
+    return output_path
+
+
+def plot_stage_v_qualitative(scenario_id: str) -> Path:
+    """Plot a three-source qualitative comparison grid for one Stage V scenario."""
+    from src.config import RESULTS
+    from src.experiments.scenarios import (
+        SCENARIO_DEFINITIONS,
+        build_scenario_methods,
+        _load_test_rows,
+    )
+    from src.utils import load_image_rgb
+
+    summary_path = RESULTS / "stage_V" / f"{scenario_id}.json"
+    if not summary_path.exists():
+        raise FileNotFoundError(f"Missing Stage V scenario summary: {summary_path}")
+    summary = load_json(summary_path)
+    selected_ids = set(_qualitative_method_ids(scenario_id, per_group=2))
+    methods = [
+        method
+        for method in build_scenario_methods(scenario_id)
+        if method["method"] in selected_ids
+    ]
+    manifest = load_prepared_manifest()
+    test_rows = _load_test_rows(manifest)
+    sample_rows = []
+    for source in sorted(test_rows["dataset_source"].unique().tolist()):
+        subset = test_rows.loc[test_rows["dataset_source"] == source]
+        if len(subset):
+            sample_rows.append(subset.iloc[0])
+    input_column = summary["input_column"]
+    outputs_by_source = []
+    for row in sample_rows:
+        input_image = load_image_rgb(resolve_dataset_path(row[input_column]))
+        target_image = load_image_rgb(resolve_dataset_path(row["clean_path"]))
+        panels = [("Input", input_image)]
+        for method in methods:
+            panels.append((method["short_label"], method["callable"](input_image)))
+        panels.append(("Clean target", target_image))
+        outputs_by_source.append((str(row["dataset_source"]), str(row["image_id"]), panels))
+    ncols = len(outputs_by_source[0][2])
+    nrows = len(outputs_by_source)
+    fig, axes = plt.subplots(
+        nrows,
+        ncols,
+        figsize=(max(12.0, 2.0 * ncols), max(3.0, 2.7 * nrows)),
+        squeeze=False,
+    )
+    for row_index, (source, image_id, panels) in enumerate(outputs_by_source):
+        for col_index, (panel_title, panel_image) in enumerate(panels):
+            axis = axes[row_index, col_index]
+            axis.imshow(np.clip(panel_image, 0.0, 1.0))
+            if row_index == 0:
+                axis.set_title(panel_title, fontsize=7)
+            if col_index == 0:
+                axis.set_ylabel(f"{source}\n{image_id.split('/')[-1]}", fontsize=7)
+            axis.set_xticks([])
+            axis.set_yticks([])
+    output_dir = ensure_dir(FIGURES / "stage_V")
+    fig.suptitle(
+        f"Stage V {SCENARIO_DEFINITIONS[scenario_id]['number']} qualitative grid: {summary['title']}",
+        fontsize=10,
+    )
+    fig.tight_layout(rect=(0, 0, 1, 0.96))
+    output_path = output_dir / f"{scenario_id}_qualitative.png"
+    fig.savefig(output_path, dpi=120, bbox_inches="tight")
+    plt.close(fig)
+    return output_path
+
+
+def plot_stage_v_scenario(scenario_id: str) -> list[Path]:
+    """Generate both Stage V figures for one scenario."""
+    return [plot_stage_v_metrics(scenario_id), plot_stage_v_qualitative(scenario_id)]
+
+def stage_v_figure_paths(scenario_id: str) -> list[Path]:
+    """Return existing Stage V figure paths for notebook display."""
+    output_dir = FIGURES / "stage_V"
+    paths = [
+        output_dir / f"{scenario_id}_psnr_lpips.png",
+        output_dir / f"{scenario_id}_qualitative.png",
+    ]
+    missing = [path for path in paths if not path.exists()]
+    if missing:
+        raise FileNotFoundError(f"Missing Stage V figures: {missing}")
+    return paths
+
+def _qualitative_method_ids(scenario_id: str, per_group: int = 2) -> list[str]:
+    from src.config import RESULTS
+
+    path = RESULTS / "stage_V" / f"{scenario_id}_aggregate.csv"
+    if not path.exists():
+        raise FileNotFoundError(f"Missing Stage V aggregate results: {path}")
+    frame = pd.read_csv(path)
+    overall = frame.loc[frame["dataset_source"] == "overall"].copy()
+    selected: list[str] = []
+    for group in ("classical", "pipeline", "network"):
+        subset = overall.loc[overall["group"] == group].copy()
+        if subset.empty:
+            continue
+        subset["_rank_psnr"] = subset["psnr_mean"].rank(ascending=False, method="min")
+        subset["_rank_ssim"] = subset["ssim_mean"].rank(ascending=False, method="min")
+        subset["_rank_lpips"] = subset["lpips_mean"].rank(ascending=True, method="min")
+        subset["_mean_rank"] = subset[
+            ["_rank_psnr", "_rank_ssim", "_rank_lpips"]
+        ].mean(axis=1)
+        subset = subset.sort_values(
+            ["_mean_rank", "psnr_mean", "method_order"],
+            ascending=[True, False, True],
+        )
+        selected.extend(subset["method"].head(per_group).tolist())
+    return selected

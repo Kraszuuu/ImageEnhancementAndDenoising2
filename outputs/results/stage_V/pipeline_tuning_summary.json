@@ -1,0 +1,284 @@
+{
+  "status": "complete",
+  "config_hash": "2c6dafc3884bb614",
+  "config": {
+    "seed": 912600230,
+    "profile": "gpu_full",
+    "primary_strength": "medium",
+    "scenario_ids": [
+      "V3_brighten_then_denoise",
+      "V4_denoise_then_brighten"
+    ],
+    "locked_test_rows": 215,
+    "pipeline_family_top_k": 2,
+    "pipeline_param_top_k": 2,
+    "pipeline_tuning_max_images": 12,
+    "timing_warmup": 1,
+    "timing_repeats": 5,
+    "selection_rule": "validation-only mean rank across PSNR, SSIM, LPIPS with PSNR tie-break; locked test used once for final comparison",
+    "tuning_condition": "dark_noisy",
+    "tuning_sample_ids": [
+      "LOLv1/train/616.png",
+      "LOLv1/train/84.png",
+      "LOLv2_Real/train/00163.png",
+      "LOLv2_Real/train/00293.png",
+      "LOLv2_Synthetic/train/r0b0cd69et.png",
+      "LOLv2_Synthetic/train/r0c764979t.png",
+      "LOLv2_Synthetic/train/r1297fd0bt.png",
+      "LOLv2_Synthetic/train/r16dca6f2t.png",
+      "LOLv2_Synthetic/train/r171d73aat.png",
+      "LOLv2_Synthetic/train/r179bb406t.png",
+      "LOLv2_Synthetic/train/r17b2f789t.png",
+      "LOLv2_Synthetic/train/r1d93553ct.png"
+    ],
+    "tuning_sample_count": 12
+  },
+  "tuning_condition": "dark_noisy",
+  "noise_strength": "medium",
+  "tuning_sample_count": 12,
+  "tuning_sample_ids": [
+    "LOLv1/train/616.png",
+    "LOLv1/train/84.png",
+    "LOLv2_Real/train/00163.png",
+    "LOLv2_Real/train/00293.png",
+    "LOLv2_Synthetic/train/r0b0cd69et.png",
+    "LOLv2_Synthetic/train/r0c764979t.png",
+    "LOLv2_Synthetic/train/r1297fd0bt.png",
+    "LOLv2_Synthetic/train/r16dca6f2t.png",
+    "LOLv2_Synthetic/train/r171d73aat.png",
+    "LOLv2_Synthetic/train/r179bb406t.png",
+    "LOLv2_Synthetic/train/r17b2f789t.png",
+    "LOLv2_Synthetic/train/r1d93553ct.png"
+  ],
+  "top_enhancement_families": [
+    "gamma",
+    "lime"
+  ],
+  "top_denoising_families": [
+    "bm3d",
+    "bilateral"
+  ],
+  "selected_pipelines": [
+    {
+      "pipeline_id": "gamma_then_bm3d",
+      "order": "brighten_then_denoise",
+      "steps": [
+        {
+          "kind": "enhancement",
+          "filter": "gamma",
+          "params": {
+            "gamma": 0.37
+          }
+        },
+        {
+          "kind": "denoising",
+          "filter": "bm3d",
+          "params": {
+            "profile": "np",
+            "sigma": 0.105
+          }
+        }
+      ],
+      "psnr_mean": 11.358078981815986,
+      "ssim_mean": 0.1712734087680777,
+      "lpips_mean": 0.7368839681148529,
+      "within_pipeline_mean_rank": 1.0,
+      "params_path": "outputs/params/pipelines/gamma_then_bm3d/dark_noisy_medium.json"
+    },
+    {
+      "pipeline_id": "gamma_then_bilateral",
+      "order": "brighten_then_denoise",
+      "steps": [
+        {
+          "kind": "enhancement",
+          "filter": "gamma",
+          "params": {
+            "gamma": 0.37
+          }
+        },
+        {
+          "kind": "denoising",
+          "filter": "bilateral",
+          "params": {
+            "d": 11,
+            "sigma_color": 0.25,
+            "sigma_space": 15.0
+          }
+        }
+      ],
+      "psnr_mean": 11.49074920588757,
+      "ssim_mean": 0.15567932014043132,
+      "lpips_mean": 0.7522907753785452,
+      "within_pipeline_mean_rank": 1.0,
+      "params_path": "outputs/params/pipelines/gamma_then_bilateral/dark_noisy_medium.json"
+    },
+    {
+      "pipeline_id": "lime_then_bm3d",
+      "order": "brighten_then_denoise",
+      "steps": [
+        {
+          "kind": "enhancement",
+          "filter": "lime",
+          "params": {
+            "eps": 0.001,
+            "gamma": 0.6,
+            "radius": 75
+          }
+        },
+        {
+          "kind": "denoising",
+          "filter": "bm3d",
+          "params": {
+            "profile": "np",
+            "sigma": 0.105
+          }
+        }
+      ],
+      "psnr_mean": 10.926734181844976,
+      "ssim_mean": 0.14657160639762878,
+      "lpips_mean": 0.7242420812447866,
+      "within_pipeline_mean_rank": 1.0,
+      "params_path": "outputs/params/pipelines/lime_then_bm3d/dark_noisy_medium.json"
+    },
+    {
+      "pipeline_id": "lime_then_bilateral",
+      "order": "brighten_then_denoise",
+      "steps": [
+        {
+          "kind": "enhancement",
+          "filter": "lime",
+          "params": {
+            "eps": 0.001,
+            "gamma": 0.6,
+            "radius": 75
+          }
+        },
+        {
+          "kind": "denoising",
+          "filter": "bilateral",
+          "params": {
+            "d": 11,
+            "sigma_color": 0.25,
+            "sigma_space": 15.0
+          }
+        }
+      ],
+      "psnr_mean": 10.91419276159042,
+      "ssim_mean": 0.12447339203208685,
+      "lpips_mean": 0.7489668478568395,
+      "within_pipeline_mean_rank": 1.0,
+      "params_path": "outputs/params/pipelines/lime_then_bilateral/dark_noisy_medium.json"
+    },
+    {
+      "pipeline_id": "bm3d_then_gamma",
+      "order": "denoise_then_brighten",
+      "steps": [
+        {
+          "kind": "denoising",
+          "filter": "bm3d",
+          "params": {
+            "profile": "np",
+            "sigma": 0.105
+          }
+        },
+        {
+          "kind": "enhancement",
+          "filter": "gamma",
+          "params": {
+            "gamma": 0.35
+          }
+        }
+      ],
+      "psnr_mean": 15.825403062800495,
+      "ssim_mean": 0.6266874795158704,
+      "lpips_mean": 0.5857446690400442,
+      "within_pipeline_mean_rank": 1.0,
+      "params_path": "outputs/params/pipelines/bm3d_then_gamma/dark_noisy_medium.json"
+    },
+    {
+      "pipeline_id": "bm3d_then_lime",
+      "order": "denoise_then_brighten",
+      "steps": [
+        {
+          "kind": "denoising",
+          "filter": "bm3d",
+          "params": {
+            "profile": "np",
+            "sigma": 0.105
+          }
+        },
+        {
+          "kind": "enhancement",
+          "filter": "lime",
+          "params": {
+            "eps": 0.001,
+            "gamma": 0.65,
+            "radius": 50
+          }
+        }
+      ],
+      "psnr_mean": 15.789873016125876,
+      "ssim_mean": 0.6073216969768206,
+      "lpips_mean": 0.6031091213226318,
+      "within_pipeline_mean_rank": 1.3333333333333333,
+      "params_path": "outputs/params/pipelines/bm3d_then_lime/dark_noisy_medium.json"
+    },
+    {
+      "pipeline_id": "bilateral_then_gamma",
+      "order": "denoise_then_brighten",
+      "steps": [
+        {
+          "kind": "denoising",
+          "filter": "bilateral",
+          "params": {
+            "d": 11,
+            "sigma_color": 0.25,
+            "sigma_space": 15.0
+          }
+        },
+        {
+          "kind": "enhancement",
+          "filter": "gamma",
+          "params": {
+            "gamma": 0.35
+          }
+        }
+      ],
+      "psnr_mean": 15.477267485962207,
+      "ssim_mean": 0.37869228050112724,
+      "lpips_mean": 0.6895578354597092,
+      "within_pipeline_mean_rank": 1.0,
+      "params_path": "outputs/params/pipelines/bilateral_then_gamma/dark_noisy_medium.json"
+    },
+    {
+      "pipeline_id": "bilateral_then_lime",
+      "order": "denoise_then_brighten",
+      "steps": [
+        {
+          "kind": "denoising",
+          "filter": "bilateral",
+          "params": {
+            "d": 11,
+            "sigma_color": 0.25,
+            "sigma_space": 15.0
+          }
+        },
+        {
+          "kind": "enhancement",
+          "filter": "lime",
+          "params": {
+            "eps": 0.001,
+            "gamma": 0.6,
+            "radius": 75
+          }
+        }
+      ],
+      "psnr_mean": 13.749894672211894,
+      "ssim_mean": 0.2321875225752592,
+      "lpips_mean": 0.7264050046602885,
+      "within_pipeline_mean_rank": 1.3333333333333333,
+      "params_path": "outputs/params/pipelines/bilateral_then_lime/dark_noisy_medium.json"
+    }
+  ],
+  "selection_source": "Validation-only Stage III tuning summary global mean rank selects top-2 enhancement and denoising families; pipeline parameters are then tuned on the deterministic 12-image validation fold-0 dark+noisy subset."
+}

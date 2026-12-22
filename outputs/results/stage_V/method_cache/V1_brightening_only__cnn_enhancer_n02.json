@@ -1,0 +1,14 @@
+{
+  "signature": "858710b23ab0a82e",
+  "scenario": "V1_brightening_only",
+  "method": "cnn_enhancer_n02",
+  "timing": {
+    "time_ms": 185.0228999974206,
+    "time_mean_ms": 184.93264000862837,
+    "time_std_ms": 0.910822562512413,
+    "warmup": 1,
+    "repeats": 5,
+    "timing_image_id": "LOLv1/test/1.png",
+    "device": "cuda"
+  }
+}

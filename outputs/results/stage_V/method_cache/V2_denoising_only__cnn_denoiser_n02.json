@@ -1,0 +1,14 @@
+{
+  "signature": "70a99ba5d7c2975c",
+  "scenario": "V2_denoising_only",
+  "method": "cnn_denoiser_n02",
+  "timing": {
+    "time_ms": 413.90769998542964,
+    "time_mean_ms": 424.8710200190544,
+    "time_std_ms": 21.096983287889135,
+    "warmup": 1,
+    "repeats": 5,
+    "timing_image_id": "LOLv1/test/1.png",
+    "device": "cuda"
+  }
+}
