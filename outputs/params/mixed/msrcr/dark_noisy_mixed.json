@@ -1,0 +1,49 @@
+{
+  "filter": "msrcr",
+  "kind": "enhancement",
+  "input_condition": "dark_noisy",
+  "noise_strength": "mixed",
+  "noise_strengths": [
+    "low",
+    "medium",
+    "high"
+  ],
+  "protocol": "mixed_noise",
+  "target": "clean_normal",
+  "params": {
+    "alpha": 125.0,
+    "beta": 46.0,
+    "gain": 1.5,
+    "offset": 0.27,
+    "sigmas": [
+      15.0,
+      80.0,
+      250.0
+    ]
+  },
+  "validation": {
+    "psnr_mean": 7.860995463730501,
+    "psnr_std": 1.2714368545428518,
+    "ssim_mean": 0.07569653310353412,
+    "ssim_std": 0.1159446914552942,
+    "lpips_mean": 0.8503718202312788,
+    "lpips_std": 0.0746437253384117,
+    "worst_psnr": 7.599690794001759,
+    "worst_psnr_strength": "high",
+    "worst_ssim": 0.03991564122892063,
+    "worst_ssim_strength": "high",
+    "worst_lpips": 0.8670026659965515,
+    "worst_lpips_strength": "high",
+    "within_family_rank_psnr": 1.0,
+    "within_family_rank_ssim": 1.0,
+    "within_family_rank_lpips": 5.0,
+    "within_family_mean_rank": 2.3333333333333335,
+    "worst_strength_mean_rank": 2.3333333333333335,
+    "rank_scope": "within_family",
+    "n_images": 48
+  },
+  "selection_rule": "within-family mean rank across equal-weight mixed PSNR, SSIM, LPIPS; PSNR tie-break; worst-strength metrics reported as secondary diagnostics",
+  "candidates_tested": 21,
+  "profile": "gpu_full",
+  "seed": 912600230
+}

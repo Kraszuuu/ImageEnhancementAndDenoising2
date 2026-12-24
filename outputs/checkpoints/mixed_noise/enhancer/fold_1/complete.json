@@ -1,0 +1,106 @@
+{
+  "status": "complete",
+  "config_hash": "3af14208fdce37d9",
+  "config": {
+    "network": "enhancer",
+    "fold": 1,
+    "stage": "final",
+    "seed": 912600230,
+    "profile": "gpu_full",
+    "candidate_name": "c04_dropout_0",
+    "arch": {
+      "in_channels": 3,
+      "out_channels": 3,
+      "base_channels": 32,
+      "depth": 3,
+      "dropout": 0.0,
+      "residual": true
+    },
+    "optimizer": {
+      "name": "adam",
+      "lr": 0.0005,
+      "weight_decay": 0.0001
+    },
+    "scheduler": "cosine",
+    "loss": {
+      "l1_weight": 1.0,
+      "lambda_perceptual": 0.05
+    },
+    "patch_size": 256,
+    "batch_size": 8,
+    "patches_per_epoch": 512,
+    "val_patches": 64,
+    "epochs": 40,
+    "early_stopping_patience": 6,
+    "mixed_precision": true,
+    "num_workers": 0,
+    "residual": true,
+    "noise_protocol": "mixed_noise",
+    "noise_strengths": [],
+    "input_columns": [
+      "dark_path"
+    ],
+    "sampling": "balanced_deterministic_cycle_per_image_epoch"
+  },
+  "epochs_run": 31,
+  "elapsed_train_s": 533.4611511003459,
+  "metrics": {
+    "overall": {
+      "psnr_mean": 20.862835333745497,
+      "ssim_mean": 0.7707134269368954,
+      "lpips_mean": 0.2877071167772206,
+      "psnr_std": 4.1653593900462,
+      "ssim_std": 0.19933192719608847,
+      "lpips_std": 0.19438705620585445,
+      "n_images": 312
+    },
+    "by_dataset_source": {
+      "LOLv1": {
+        "psnr_mean": 21.158751291688322,
+        "ssim_mean": 0.7973737439938954,
+        "lpips_mean": 0.3256906351872853,
+        "psnr_std": 3.9921762359725474,
+        "ssim_std": 0.08662005304373517,
+        "lpips_std": 0.0971693151206829,
+        "n_images": 70
+      },
+      "LOLv2_Real": {
+        "psnr_mean": 19.618429350596646,
+        "ssim_mean": 0.45264464470206717,
+        "lpips_mean": 0.6064666685510854,
+        "psnr_std": 2.7133098779350773,
+        "ssim_std": 0.20408294405017965,
+        "lpips_std": 0.11865791031430696,
+        "n_images": 61
+      },
+      "LOLv2_Synthetic": {
+        "psnr_mean": 21.1677781399117,
+        "ssim_mean": 0.8675972585520033,
+        "lpips_mean": 0.1655901060208102,
+        "psnr_std": 4.54026677586815,
+        "ssim_std": 0.0882916919302007,
+        "lpips_std": 0.08380812043349983,
+        "n_images": 181
+      }
+    },
+    "by_noise_strength": {
+      "dark": {
+        "psnr_mean": 20.862835333745497,
+        "ssim_mean": 0.7707134269368954,
+        "lpips_mean": 0.2877071167772206,
+        "psnr_std": 4.1653593900462,
+        "ssim_std": 0.19933192719608847,
+        "lpips_std": 0.19438705620585445,
+        "n_images": 312
+      }
+    },
+    "worst_strength": {
+      "psnr_strength": "dark",
+      "psnr_mean": 20.862835333745497,
+      "ssim_strength": "dark",
+      "ssim_mean": 0.7707134269368954,
+      "lpips_strength": "dark",
+      "lpips_mean": 0.2877071167772206
+    }
+  }
+}

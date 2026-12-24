@@ -1,0 +1,16 @@
+{
+  "signature": "ed6d27d995a21ead",
+  "scenario": "V1_brightening_only",
+  "method": "cnn_joint_n07",
+  "noise_strength": "medium",
+  "noise_protocol": "mixed_noise",
+  "timing": {
+    "time_ms": 296.8929000198841,
+    "time_mean_ms": 296.24605998396873,
+    "time_std_ms": 2.0806163922105574,
+    "warmup": 1,
+    "repeats": 5,
+    "timing_image_id": "LOLv1/test/1.png",
+    "device": "cuda"
+  }
+}

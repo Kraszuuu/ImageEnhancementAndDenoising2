@@ -1,0 +1,60 @@
+{
+  "network": "enhancer",
+  "fold": 4,
+  "stage": "final",
+  "seed": 912600230,
+  "profile": "gpu_full",
+  "candidate_name": "c04_dropout_0",
+  "arch": {
+    "in_channels": 3,
+    "out_channels": 3,
+    "base_channels": 32,
+    "depth": 3,
+    "dropout": 0.0,
+    "residual": true
+  },
+  "optimizer": {
+    "name": "adam",
+    "lr": 0.0005,
+    "weight_decay": 0.0001
+  },
+  "scheduler": "cosine",
+  "loss": {
+    "l1_weight": 1.0,
+    "lambda_perceptual": 0.05
+  },
+  "patch_size": 256,
+  "batch_size": 8,
+  "patches_per_epoch": 512,
+  "val_patches": 64,
+  "epochs": 40,
+  "early_stopping_patience": 6,
+  "mixed_precision": true,
+  "num_workers": 0,
+  "residual": true,
+  "noise_protocol": "mixed_noise",
+  "noise_strengths": [],
+  "input_columns": [
+    "dark_path"
+  ],
+  "sampling": "balanced_deterministic_cycle_per_image_epoch",
+  "config_hash": "149971a63153461a",
+  "run_seed": 3162652386,
+  "device": "cuda",
+  "environment": {
+    "python": "3.14.0",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "seed": 912600230,
+    "numpy": "2.3.4",
+    "torch": "2.13.0+cu130",
+    "torchvision": "0.28.0+cu130",
+    "cv2": "5.0.0",
+    "skimage": "0.26.0",
+    "lpips": "unknown",
+    "bm3d": "installed",
+    "pandas": "2.3.3",
+    "streamlit": "1.68.0",
+    "cuda_available": true,
+    "cuda_device": "NVIDIA GeForce RTX 3060"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "signature": "9237805651ccde38",
+  "scenario": "V1_brightening_only",
+  "method": "classical_gamma",
+  "noise_strength": "medium",
+  "noise_protocol": "mixed_noise",
+  "timing": {
+    "time_ms": 6.213099928572774,
+    "time_mean_ms": 6.239299895241857,
+    "time_std_ms": 0.1003960311763822,
+    "warmup": 1,
+    "repeats": 5,
+    "timing_image_id": "LOLv1/test/1.png",
+    "device": "cpu"
+  }
+}

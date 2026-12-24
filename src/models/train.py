@@ -15,6 +15,9 @@ from torch.utils.data import DataLoader, Dataset
 
 from src.config import (
     CHECKPOINTS,
+    MIXED_CHECKPOINTS,
+    MIXED_NOISE_PROTOCOL,
+    MIXED_STAGE_IV_RESULTS,
     NETWORK_FIXED,
     NETWORK_INPUT_CONDITION,
     NETWORK_SEARCH_CANDIDATES,
@@ -23,10 +26,12 @@ from src.config import (
     PRIMARY_STRENGTH,
     RESULTS,
     SEED,
+    STRENGTHS,
     TRAINING_BUDGET_HOURS,
 )
 from src.data.prepare_dataset import (
     get_input_column,
+    get_input_columns,
     load_prepared_manifest,
     resolve_dataset_path,
 )
@@ -54,25 +59,63 @@ EXTENSION_TRAINING_DIR = EXTENSION_DIR / "training"
 EXTENSION_CHECKPOINTS = CHECKPOINTS / "stage_IV_extension"
 
 
-def _read_training_time() -> dict:
-    if TIME_STATE_PATH.exists():
+def _is_mixed_protocol(noise_protocol: str) -> bool:
+    return noise_protocol == MIXED_NOISE_PROTOCOL
+
+
+def _stage_dir(noise_protocol: str) -> Path:
+    return MIXED_STAGE_IV_RESULTS if _is_mixed_protocol(noise_protocol) else STAGE_DIR
+
+
+def _checkpoint_root(noise_protocol: str, network: str) -> Path:
+    root = MIXED_CHECKPOINTS if _is_mixed_protocol(noise_protocol) else CHECKPOINTS
+    return root / network
+
+
+def _extension_training_dir(noise_protocol: str) -> Path:
+    return (
+        MIXED_STAGE_IV_RESULTS / "extension" / "training"
+        if _is_mixed_protocol(noise_protocol)
+        else EXTENSION_TRAINING_DIR
+    )
+
+
+def _extension_checkpoints(noise_protocol: str) -> Path:
+    return (
+        MIXED_CHECKPOINTS / "stage_IV_extension"
+        if _is_mixed_protocol(noise_protocol)
+        else EXTENSION_CHECKPOINTS
+    )
+
+
+def _time_state_path(noise_protocol: str = "medium") -> Path:
+    if _is_mixed_protocol(noise_protocol):
+        return MIXED_STAGE_IV_RESULTS / "training_time.json"
+    return TIME_STATE_PATH
+
+
+def _read_training_time(noise_protocol: str = "medium") -> dict:
+    path = _time_state_path(noise_protocol)
+    if path.exists():
         try:
-            return load_json(TIME_STATE_PATH)
+            return load_json(path)
         except Exception:
             pass
     return {"total_seconds": 0.0, "runs": {}}
 
 
-def get_training_seconds() -> float:
-    return float(_read_training_time().get("total_seconds", 0.0))
+def get_training_seconds(noise_protocol: str = "medium") -> float:
+    return float(_read_training_time(noise_protocol).get("total_seconds", 0.0))
 
 
-def _record_training_time(seconds: float, label: str) -> None:
-    state = _read_training_time()
+def _record_training_time(
+    seconds: float, label: str, noise_protocol: str = "medium"
+) -> None:
+    state = _read_training_time(noise_protocol)
     state["total_seconds"] = float(state.get("total_seconds", 0.0)) + float(seconds)
     runs = state.setdefault("runs", {})
     runs[label] = float(runs.get(label, 0.0)) + float(seconds)
-    save_json(state, TIME_STATE_PATH)
+    save_json(state, _time_state_path(noise_protocol))
 
 
 def _load_rgb_fast(path: str | Path) -> np.ndarray:
@@ -99,7 +142,7 @@ class PairedPatchDataset(Dataset):
     def __init__(
         self,
         rows: pd.DataFrame,
-        input_column: str,
+        input_column: str | list[str] | tuple[str, ...],
         patch_size: int,
         num_patches: int,
         augment: bool,
@@ -107,9 +150,20 @@ class PairedPatchDataset(Dataset):
         base_seed: int = SEED,
     ):
         self.rows = rows.reset_index(drop=True)
-        self.input_paths = [
-            str(resolve_dataset_path(path)) for path in self.rows[input_column].tolist()
+        if isinstance(input_column, (list, tuple)):
+            self.input_columns = list(input_column)
+        else:
+            self.input_columns = [input_column]
+        if not self.input_columns:
+            raise ValueError("PairedPatchDataset requires at least one input column")
+        self.input_paths_by_column = [
+            [
+                str(resolve_dataset_path(path))
+                for path in self.rows[column].tolist()
+            ]
+            for column in self.input_columns
         ]
+        self.input_paths = self.input_paths_by_column[0]
         self.target_paths = [
             str(resolve_dataset_path(path)) for path in self.rows["clean_path"].tolist()
         ]
@@ -133,7 +187,12 @@ class PairedPatchDataset(Dataset):
             stable_seed(self.base_seed, f"{self.seed_key}:{self.epoch}:{index}")
         )
         row_index = int(rng.integers(0, len(self.rows)))
-        input_image = _pad_patch(_load_rgb_fast(self.input_paths[row_index]), self.patch_size)
+        if len(self.input_columns) > 1:
+            column_index = (int(index) + int(self.epoch)) % len(self.input_columns)
+        else:
+            column_index = 0
+        input_paths = self.input_paths_by_column[column_index]
+        input_image = _pad_patch(_load_rgb_fast(input_paths[row_index]), self.patch_size)
         target_image = _pad_patch(_load_rgb_fast(self.target_paths[row_index]), self.patch_size)
         max_y = input_image.shape[0] - self.patch_size
         max_x = input_image.shape[1] - self.patch_size
@@ -161,6 +220,16 @@ def resolve_network_input_column(network: str) -> str:
     if network not in NETWORK_INPUT_CONDITION:
         raise ValueError(f"Unknown network type: {network}")
     return get_input_column(NETWORK_INPUT_CONDITION[network], PRIMARY_STRENGTH)
+
+
+def resolve_network_input_columns(
+    network: str, noise_protocol: str = "medium"
+) -> list[str]:
+    if network not in NETWORK_INPUT_CONDITION:
+        raise ValueError(f"Unknown network type: {network}")
+    if _is_mixed_protocol(noise_protocol):
+        return get_input_columns(NETWORK_INPUT_CONDITION[network], STRENGTHS)
+    return [resolve_network_input_column(network)]
 
 
 def resolve_search_candidates(profile: dict) -> list[dict]:
@@ -196,8 +265,9 @@ def _run_core_config(
     stage_label: str,
     epochs: int,
     early_stopping_patience: int,
+    noise_protocol: str = "medium",
 ) -> dict:
-    return {
+    config = {
         "network": network,
         "fold": int(fold),
         "stage": stage_label,
@@ -225,6 +295,15 @@ def _run_core_config(
         "num_workers": int(profile.get("num_workers", 0)),
         "residual": bool(NETWORK_FIXED.get("residual", True)),
     }
+    if _is_mixed_protocol(noise_protocol):
+        input_columns = resolve_network_input_columns(network, noise_protocol)
+        config["noise_protocol"] = noise_protocol
+        config["noise_strengths"] = (
+            [] if len(input_columns) == 1 else list(STRENGTHS)
+        )
+        config["input_columns"] = input_columns
+        config["sampling"] = "balanced_deterministic_cycle_per_image_epoch"
+    return config
 
 
 def _make_loader(dataset: Dataset, batch_size: int, device, num_workers: int) -> DataLoader:
@@ -240,23 +319,25 @@ def _make_loader(dataset: Dataset, batch_size: int, device, num_workers: int) ->
 
 
 def _validation_loss(model, loader, criterion, device, use_amp: bool) -> tuple[float, float, float]:
+    loaders = loader if isinstance(loader, (list, tuple)) else [loader]
     model.eval()
     loss_sum = 0.0
     l1_sum = 0.0
     perceptual_sum = 0.0
     total = 0
     with torch.inference_mode():
-        for inputs, targets in loader:
-            inputs = inputs.to(device=device, dtype=torch.float32, non_blocking=True)
-            targets = targets.to(device=device, dtype=torch.float32, non_blocking=True)
-            with torch.amp.autocast(device_type=device.type, enabled=use_amp):
-                predictions = model(inputs)
-                loss, parts = criterion(predictions, targets)
-            batch_size = inputs.shape[0]
-            loss_sum += float(loss.item()) * batch_size
-            l1_sum += float(parts["l1"].item()) * batch_size
-            perceptual_sum += float(parts["perceptual"].item()) * batch_size
-            total += batch_size
+        for current_loader in loaders:
+            for inputs, targets in current_loader:
+                inputs = inputs.to(device=device, dtype=torch.float32, non_blocking=True)
+                targets = targets.to(device=device, dtype=torch.float32, non_blocking=True)
+                with torch.amp.autocast(device_type=device.type, enabled=use_amp):
+                    predictions = model(inputs)
+                    loss, parts = criterion(predictions, targets)
+                batch_size = inputs.shape[0]
+                loss_sum += float(loss.item()) * batch_size
+                l1_sum += float(parts["l1"].item()) * batch_size
+                perceptual_sum += float(parts["perceptual"].item()) * batch_size
+                total += batch_size
     if total == 0:
         return 0.0, 0.0, 0.0
     return loss_sum / total, l1_sum / total, perceptual_sum / total
@@ -287,6 +368,7 @@ def fit_model(
     early_stopping_patience: int | None = None,
     resume: bool = True,
     record_training_time: bool = True,
+    noise_protocol: str = "medium",
 ) -> dict:
     device = get_device(profile.get("device", "auto"))
     epochs = int(epochs if epochs is not None else profile["epochs"])
@@ -295,13 +377,25 @@ def fit_model(
         if early_stopping_patience is not None
         else profile["early_stopping_patience"]
     )
-    run_seed = stable_seed(SEED, f"{network}:{stage_label}:fold_{fold}")
+    seed_label = (
+        f"{network}:{noise_protocol}:{stage_label}:fold_{fold}"
+        if _is_mixed_protocol(noise_protocol)
+        else f"{network}:{stage_label}:fold_{fold}"
+    )
+    run_seed = stable_seed(SEED, seed_label)
     architecture = _architecture_config(candidate)
     core = _run_core_config(
-        network, candidate, profile, fold, stage_label, epochs, patience
+        network,
+        candidate,
+        profile,
+        fold,
+        stage_label,
+        epochs,
+        patience,
+        noise_protocol=noise_protocol,
     )
     core_hash = config_hash(core)
-    input_column = resolve_network_input_column(network)
+    input_columns = resolve_network_input_columns(network, noise_protocol)
 
     if checkpoint_dir is not None:
         checkpoint_dir = Path(checkpoint_dir)
@@ -338,34 +432,47 @@ def fit_model(
     )
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
 
+    dataset_prefix = (
+        f"{noise_protocol}:{network}:{stage_label}:fold_{fold}"
+        if _is_mixed_protocol(noise_protocol)
+        else f"{network}:{stage_label}:fold_{fold}"
+    )
+    train_input = input_columns if len(input_columns) > 1 else input_columns[0]
     train_dataset = PairedPatchDataset(
         train_rows,
-        input_column,
+        train_input,
         patch_size=int(candidate["patch_size"]),
         num_patches=int(profile["patches_per_epoch"]),
         augment=True,
-        seed_key=f"{network}:{stage_label}:fold_{fold}:train",
+        seed_key=f"{dataset_prefix}:train",
     )
-    val_dataset = PairedPatchDataset(
-        val_rows,
-        input_column,
-        patch_size=int(candidate["patch_size"]),
-        num_patches=int(profile["val_patches"]),
-        augment=False,
-        seed_key=f"{network}:{stage_label}:fold_{fold}:val",
-    )
+    val_datasets = [
+        PairedPatchDataset(
+            val_rows,
+            column,
+            patch_size=int(candidate["patch_size"]),
+            num_patches=int(profile["val_patches"]),
+            augment=False,
+            seed_key=f"{dataset_prefix}:val",
+        )
+        for column in input_columns
+    ]
     train_loader = _make_loader(
         train_dataset,
         int(candidate["batch_size"]),
         device,
         int(profile.get("num_workers", 0)),
     )
-    val_loader = _make_loader(
-        val_dataset,
-        int(candidate["batch_size"]),
-        device,
-        int(profile.get("num_workers", 0)),
-    )
+    val_loaders = [
+        _make_loader(
+            val_dataset,
+            int(candidate["batch_size"]),
+            device,
+            int(profile.get("num_workers", 0)),
+        )
+        for val_dataset in val_datasets
+    ]
+    val_loader = val_loaders[0] if len(val_loaders) == 1 else val_loaders
 
     start_epoch = 0
     best_val_loss = float("inf")
@@ -431,7 +538,7 @@ def fit_model(
 
     if not done:
         for epoch in range(start_epoch, epochs):
-            if record_training_time and get_training_seconds() >= float(TRAINING_BUDGET_HOURS) * 3600.0:
+            if record_training_time and get_training_seconds(noise_protocol) >= float(TRAINING_BUDGET_HOURS) * 3600.0:
                 logger.warning(
                     "Global training budget reached before %s/%s epoch %d",
                     network,
@@ -480,7 +587,9 @@ def fit_model(
             elapsed_train_s += epoch_seconds
             if record_training_time:
                 _record_training_time(
-                    epoch_seconds, f"{network}/{stage_label}/fold_{fold}"
+                    epoch_seconds,
+                    f"{network}/{stage_label}/fold_{fold}",
+                    noise_protocol=noise_protocol,
                 )
             if val_loss < best_val_loss - 1e-8:
                 best_val_loss = val_loss
@@ -599,6 +708,69 @@ def _predict_image(model, image: np.ndarray, device, use_amp: bool) -> np.ndarra
     return np.clip(prediction.astype(np.float32), 0.0, 1.0)
 
 
+METRIC_COLS = ["psnr", "ssim", "lpips"]
+
+
+def _metric_summary(group: pd.DataFrame) -> dict:
+    summary = {
+        f"{metric}_mean": float(group[metric].mean()) for metric in METRIC_COLS
+    }
+    summary.update(
+        {f"{metric}_std": float(group[metric].std(ddof=0)) for metric in METRIC_COLS}
+    )
+    summary["n_images"] = int(len(group))
+    return summary
+
+
+def _worst_strength_summary(by_strength: dict[str, dict]) -> dict:
+    strengths = list(by_strength)
+    psnr_strength = min(
+        strengths, key=lambda s: float(by_strength[s]["psnr_mean"])
+    )
+    ssim_strength = min(
+        strengths, key=lambda s: float(by_strength[s]["ssim_mean"])
+    )
+    lpips_strength = max(
+        strengths, key=lambda s: float(by_strength[s]["lpips_mean"])
+    )
+    return {
+        "psnr_strength": psnr_strength,
+        "psnr_mean": float(by_strength[psnr_strength]["psnr_mean"]),
+        "ssim_strength": ssim_strength,
+        "ssim_mean": float(by_strength[ssim_strength]["ssim_mean"]),
+        "lpips_strength": lpips_strength,
+        "lpips_mean": float(by_strength[lpips_strength]["lpips_mean"]),
+    }
+
+
+def _summarize_metric_frame(frame: pd.DataFrame) -> dict:
+    if "noise_strength" in frame.columns:
+        per_image = frame.groupby(
+            ["image_id", "dataset_source"], as_index=False
+        )[METRIC_COLS].mean()
+        overall = _metric_summary(per_image)
+        by_source = {
+            str(source): _metric_summary(group)
+            for source, group in per_image.groupby("dataset_source")
+        }
+        by_strength = {
+            str(strength): _metric_summary(group)
+            for strength, group in frame.groupby("noise_strength")
+        }
+        return {
+            "overall": overall,
+            "by_dataset_source": by_source,
+            "by_noise_strength": by_strength,
+            "worst_strength": _worst_strength_summary(by_strength),
+        }
+    overall = _metric_summary(frame)
+    by_source = {
+        str(source): _metric_summary(group)
+        for source, group in frame.groupby("dataset_source")
+    }
+    return {"overall": overall, "by_dataset_source": by_source}
+
+
 def evaluate_rows(
     model,
     network: str,
@@ -606,17 +778,18 @@ def evaluate_rows(
     device,
     profile: dict,
     method: str,
+    noise_protocol: str = "medium",
 ) -> tuple[pd.DataFrame, dict]:
-    input_column = resolve_network_input_column(network)
+    input_columns = resolve_network_input_columns(network, noise_protocol)
     use_amp = bool(profile.get("mixed_precision", False)) and device.type == "cuda"
     model.eval()
     records = []
     for _, row in rows.iterrows():
-        input_image = _load_rgb_fast(resolve_dataset_path(row[input_column]))
         target_image = _load_rgb_fast(resolve_dataset_path(row["clean_path"]))
-        prediction = _predict_image(model, input_image, device, use_amp)
-        records.append(
-            {
+        for column_index, input_column in enumerate(input_columns):
+            input_image = _load_rgb_fast(resolve_dataset_path(row[input_column]))
+            prediction = _predict_image(model, input_image, device, use_amp)
+            record = {
                 "scenario": f"stage_IV_{network}",
                 "method": method,
                 "image_id": row["image_id"],
@@ -626,24 +799,14 @@ def evaluate_rows(
                 "ssim": ssim(prediction, target_image),
                 "lpips": lpips_distance(prediction, target_image, device=device),
             }
-        )
+            if _is_mixed_protocol(noise_protocol):
+                condition = NETWORK_INPUT_CONDITION[network]
+                record["noise_strength"] = (
+                    "dark" if condition == "dark" else STRENGTHS[column_index]
+                )
+            records.append(record)
     frame = pd.DataFrame(records)
-    metric_cols = ["psnr", "ssim", "lpips"]
-    overall = {
-        f"{metric}_mean": float(frame[metric].mean()) for metric in metric_cols
-    }
-    overall.update(
-        {f"{metric}_std": float(frame[metric].std(ddof=0)) for metric in metric_cols}
-    )
-    overall["n_images"] = int(len(frame))
-    by_source = {}
-    for source, group in frame.groupby("dataset_source"):
-        by_source[source] = {
-            **{f"{metric}_mean": float(group[metric].mean()) for metric in metric_cols},
-            **{f"{metric}_std": float(group[metric].std(ddof=0)) for metric in metric_cols},
-            "n_images": int(len(group)),
-        }
-    return frame, {"overall": overall, "by_dataset_source": by_source}
+    return frame, _summarize_metric_frame(frame)
 
 
 def _cap_rows(rows: pd.DataFrame, max_images) -> pd.DataFrame:
@@ -664,10 +827,12 @@ def run_search(
     force: bool = False,
     candidates: list[dict] | None = None,
     tag: str | None = None,
+    noise_protocol: str = "medium",
 ) -> dict:
     if manifest is None:
         manifest = load_prepared_manifest()
-    output_dir = ensure_dir(STAGE_DIR / tag if tag else STAGE_DIR)
+    stage_dir = _stage_dir(noise_protocol)
+    output_dir = ensure_dir(stage_dir / tag if tag else stage_dir)
     if candidates is None:
         candidates = resolve_search_candidates(profile)
     else:
@@ -693,6 +858,24 @@ def run_search(
         "candidates": candidates,
         "selection_rule": "mean rank across PSNR, SSIM, LPIPS on validation; PSNR tie-break",
     }
+    if _is_mixed_protocol(noise_protocol):
+        search_config.update(
+            {
+                "noise_protocol": noise_protocol,
+                "noise_strengths": (
+                    []
+                    if network == "enhancer"
+                    else list(STRENGTHS)
+                ),
+                "input_columns": resolve_network_input_columns(
+                    network, noise_protocol
+                ),
+                "selection_rule": (
+                    "mean rank across equal-weight mixed PSNR, SSIM, LPIPS on validation; "
+                    "PSNR tie-break"
+                ),
+            }
+        )
     search_hash = config_hash(search_config)
     csv_path = output_dir / f"search_{network}.csv"
     json_path = output_dir / f"search_{network}.json"
@@ -740,37 +923,54 @@ def run_search(
             epochs=int(profile["search_epochs"]),
             early_stopping_patience=int(profile["search_epochs"]) + 1,
             resume=False,
+            noise_protocol=noise_protocol,
         )
         model = fit_result["model"]
-        frame, summary = evaluate_rows(
+        frame, evaluation_summary = evaluate_rows(
             model,
             network,
             search_rows,
             fit_result["device"],
             profile,
             method=f"search_{name}",
+            noise_protocol=noise_protocol,
         )
         del frame
-        overall = summary["overall"]
-        all_rows.append(
-            {
-                "network": network,
-                "candidate_index": int(candidate_index),
-                "candidate_name": name,
-                "candidate_json": json.dumps(candidate, sort_keys=True),
-                "search_hash": search_hash,
-                "profile": profile["name"],
-                "mean_psnr": overall["psnr_mean"],
-                "std_psnr": overall["psnr_std"],
-                "mean_ssim": overall["ssim_mean"],
-                "std_ssim": overall["ssim_std"],
-                "mean_lpips": overall["lpips_mean"],
-                "std_lpips": overall["lpips_std"],
-                "n_images": overall["n_images"],
-                "elapsed_s": time.perf_counter() - start,
-                "train_elapsed_s": fit_result["elapsed_train_s"],
-            }
-        )
+        overall = evaluation_summary["overall"]
+        row = {
+            "network": network,
+            "candidate_index": int(candidate_index),
+            "candidate_name": name,
+            "candidate_json": json.dumps(candidate, sort_keys=True),
+            "search_hash": search_hash,
+            "profile": profile["name"],
+            "mean_psnr": overall["psnr_mean"],
+            "std_psnr": overall["psnr_std"],
+            "mean_ssim": overall["ssim_mean"],
+            "std_ssim": overall["ssim_std"],
+            "mean_lpips": overall["lpips_mean"],
+            "std_lpips": overall["lpips_std"],
+            "n_images": overall["n_images"],
+            "elapsed_s": time.perf_counter() - start,
+            "train_elapsed_s": fit_result["elapsed_train_s"],
+        }
+        if _is_mixed_protocol(noise_protocol):
+            worst = evaluation_summary.get("worst_strength", {})
+            row.update(
+                {
+                    "worst_psnr": worst.get("psnr_mean"),
+                    "worst_psnr_strength": worst.get("psnr_strength"),
+                    "worst_ssim": worst.get("ssim_mean"),
+                    "worst_ssim_strength": worst.get("ssim_strength"),
+                    "worst_lpips": worst.get("lpips_mean"),
+                    "worst_lpips_strength": worst.get("lpips_strength"),
+                    "by_noise_strength_json": json.dumps(
+                        evaluation_summary.get("by_noise_strength", {}),
+                        sort_keys=True,
+                    ),
+                }
+            )
+        all_rows.append(row)
         pd.DataFrame(all_rows).to_csv(csv_path, index=False)
     results = pd.DataFrame(all_rows)
     results["params_json"] = results["candidate_json"]
@@ -802,6 +1002,20 @@ def run_search(
         "selection_rule": search_config["selection_rule"],
         "total_train_elapsed_s": float(ranked["train_elapsed_s"].sum()),
     }
+    if _is_mixed_protocol(noise_protocol):
+        summary["noise_protocol"] = noise_protocol
+        summary["noise_strengths"] = search_config["noise_strengths"]
+        summary["best_metrics_by_noise_strength"] = json.loads(
+            str(best_row.get("by_noise_strength_json", "{}"))
+        )
+        summary["best_worst_strength"] = {
+            "worst_psnr": best_row.get("worst_psnr"),
+            "worst_psnr_strength": best_row.get("worst_psnr_strength"),
+            "worst_ssim": best_row.get("worst_ssim"),
+            "worst_ssim_strength": best_row.get("worst_ssim_strength"),
+            "worst_lpips": best_row.get("worst_lpips"),
+            "worst_lpips_strength": best_row.get("worst_lpips_strength"),
+        }
     save_json(summary, json_path)
     logger.info(
         "Search %s complete: best=%s PSNR=%.3f SSIM=%.4f LPIPS=%.4f",
@@ -820,6 +1034,7 @@ def run_complex_search(
     candidates: list[dict] | None = None,
     force: bool = False,
     tag: str = "extension",
+    noise_protocol: str = "medium",
 ) -> dict:
     from src.config import NETWORK_COMPLEX_CANDIDATES, get_profile
 
@@ -832,7 +1047,8 @@ def run_complex_search(
     if candidates is None:
         candidates = [dict(candidate) for candidate in NETWORK_COMPLEX_CANDIDATES]
     manifest = load_prepared_manifest()
-    output_dir = ensure_dir(STAGE_DIR / tag)
+    stage_dir = _stage_dir(noise_protocol)
+    output_dir = ensure_dir(stage_dir / tag)
     result_networks = {}
     for network in networks:
         search_summary = run_search(
@@ -842,24 +1058,26 @@ def run_complex_search(
             force=force,
             candidates=candidates,
             tag=tag,
+            noise_protocol=noise_protocol,
         )
-        baseline_path = STAGE_DIR / f"search_{network}.json"
+        baseline_path = stage_dir / f"search_{network}.json"
         result_networks[network] = {
             "search": search_summary,
             "baseline": load_json(baseline_path) if baseline_path.exists() else None,
         }
-        save_json(
-            {
-                "status": "running",
-                "tag": tag,
-                "profile": profile["name"],
-                "seed": SEED,
-                "candidates": candidates,
-                "networks": result_networks,
-                "training_time": _read_training_time(),
-            },
-            output_dir / "summary.json",
-        )
+        payload = {
+            "status": "running",
+            "tag": tag,
+            "profile": profile["name"],
+            "seed": SEED,
+            "candidates": candidates,
+            "networks": result_networks,
+            "training_time": _read_training_time(noise_protocol),
+        }
+        if _is_mixed_protocol(noise_protocol):
+            payload["noise_protocol"] = noise_protocol
+            payload["noise_strengths"] = list(STRENGTHS)
+        save_json(payload, output_dir / "summary.json")
     summary = {
         "status": "complete",
         "tag": tag,
@@ -867,8 +1085,11 @@ def run_complex_search(
         "seed": SEED,
         "candidates": candidates,
         "networks": result_networks,
-        "training_time": _read_training_time(),
+        "training_time": _read_training_time(noise_protocol),
     }
+    if _is_mixed_protocol(noise_protocol):
+        summary["noise_protocol"] = noise_protocol
+        summary["noise_strengths"] = list(STRENGTHS)
     save_json(summary, output_dir / "summary.json")
     return summary
 
@@ -882,11 +1103,12 @@ def train_one_fold(
     force: bool = False,
     checkpoint_dir: Path | None = None,
     stage_label: str = "final",
+    noise_protocol: str = "medium",
 ) -> dict:
     checkpoint_dir = (
         Path(checkpoint_dir)
         if checkpoint_dir is not None
-        else CHECKPOINTS / network / f"fold_{fold}"
+        else _checkpoint_root(noise_protocol, network) / f"fold_{fold}"
     )
     if force and checkpoint_dir.exists():
         shutil.rmtree(checkpoint_dir)
@@ -907,6 +1129,7 @@ def train_one_fold(
         stage_label,
         int(profile["epochs"]),
         int(profile["early_stopping_patience"]),
+        noise_protocol=noise_protocol,
     )
     core_hash = config_hash(core)
     complete_path = checkpoint_dir / "complete.json"
@@ -942,6 +1165,7 @@ def train_one_fold(
         epochs=int(profile["epochs"]),
         early_stopping_patience=int(profile["early_stopping_patience"]),
         resume=not force,
+        noise_protocol=noise_protocol,
     )
     if fit_result.get("skipped"):
         if metrics_json.exists() and metrics_csv.exists():
@@ -981,6 +1205,7 @@ def train_one_fold(
         device,
         profile,
         method=f"fold_{fold}",
+        noise_protocol=noise_protocol,
     )
     frame.to_csv(metrics_csv, index=False)
     save_json(summary, metrics_json)
@@ -1009,20 +1234,7 @@ def train_one_fold(
 
 
 def summarize_metric_frame(frame: pd.DataFrame) -> dict:
-    metric_cols = ["psnr", "ssim", "lpips"]
-    overall = {f"{metric}_mean": float(frame[metric].mean()) for metric in metric_cols}
-    overall.update(
-        {f"{metric}_std": float(frame[metric].std(ddof=0)) for metric in metric_cols}
-    )
-    overall["n_images"] = int(len(frame))
-    by_source = {}
-    for source, group in frame.groupby("dataset_source"):
-        by_source[str(source)] = {
-            **{f"{metric}_mean": float(group[metric].mean()) for metric in metric_cols},
-            **{f"{metric}_std": float(group[metric].std(ddof=0)) for metric in metric_cols},
-            "n_images": int(len(group)),
-        }
-    return {"overall": overall, "by_dataset_source": by_source}
+    return _summarize_metric_frame(frame)
 
 
 def write_ensemble_config(
@@ -1030,9 +1242,12 @@ def write_ensemble_config(
     selected_candidate: dict,
     profile: dict,
     checkpoint_root: Path | None = None,
+    noise_protocol: str = "medium",
 ) -> Path:
     checkpoint_root = (
-        Path(checkpoint_root) if checkpoint_root is not None else CHECKPOINTS / network
+        Path(checkpoint_root)
+        if checkpoint_root is not None
+        else _checkpoint_root(noise_protocol, network)
     )
     ensemble_path = checkpoint_root / "ensemble.json"
     payload = {
@@ -1051,6 +1266,18 @@ def write_ensemble_config(
         "profile": profile["name"],
         "seed": SEED,
     }
+    if _is_mixed_protocol(noise_protocol):
+        payload.update(
+            {
+                "noise_protocol": noise_protocol,
+                "noise_strengths": (
+                    [] if network == "enhancer" else list(STRENGTHS)
+                ),
+                "input_columns": resolve_network_input_columns(
+                    network, noise_protocol
+                ),
+            }
+        )
     save_json(payload, ensemble_path)
     return ensemble_path
 
@@ -1065,16 +1292,19 @@ def train_all_folds(
     results_dir: Path | None = None,
     stage_label: str = "final",
     artifact_suffix: str = "",
+    noise_protocol: str = "medium",
 ) -> dict:
     if manifest is None:
         manifest = load_prepared_manifest()
     checkpoint_root = (
         Path(checkpoint_root)
         if checkpoint_root is not None
-        else CHECKPOINTS / network
+        else _checkpoint_root(noise_protocol, network)
     )
     results_dir = (
-        ensure_dir(Path(results_dir)) if results_dir is not None else ensure_dir(STAGE_DIR)
+        ensure_dir(Path(results_dir))
+        if results_dir is not None
+        else ensure_dir(_stage_dir(noise_protocol))
     )
     ensure_dir(checkpoint_root)
     folds = {}
@@ -1089,6 +1319,7 @@ def train_all_folds(
             force=force,
             checkpoint_dir=checkpoint_root / f"fold_{fold}",
             stage_label=stage_label,
+            noise_protocol=noise_protocol,
         )
         folds[int(fold)] = {
             "metrics": fold_result["metrics"],
@@ -1099,7 +1330,11 @@ def train_all_folds(
             "skipped": bool(fold_result.get("skipped", False)),
         }
     ensemble_path = write_ensemble_config(
-        network, selected_candidate, profile, checkpoint_root=checkpoint_root
+        network,
+        selected_candidate,
+        profile,
+        checkpoint_root=checkpoint_root,
+        noise_protocol=noise_protocol,
     )
     fold_frames = []
     for fold in range(NUM_FOLDS):
@@ -1169,6 +1404,7 @@ def run_extension_training(
     profile: dict | str | None = None,
     selection: dict[str, list[str]] | None = None,
     force: bool = False,
+    noise_protocol: str = "medium",
 ) -> dict:
     from src.config import NETWORK_COMPLEX_CANDIDATES, get_profile
 
@@ -1186,8 +1422,10 @@ def run_extension_training(
         candidate["name"]: dict(candidate) for candidate in NETWORK_COMPLEX_CANDIDATES
     }
     manifest = load_prepared_manifest()
-    ensure_dir(EXTENSION_TRAINING_DIR)
-    summary_path = EXTENSION_TRAINING_DIR / "summary.json"
+    extension_training_dir = _extension_training_dir(noise_protocol)
+    extension_checkpoints = _extension_checkpoints(noise_protocol)
+    ensure_dir(extension_training_dir)
+    summary_path = extension_training_dir / "summary.json"
     extension_config = {
         "profile": profile["name"],
         "seed": SEED,
@@ -1197,6 +1435,9 @@ def run_extension_training(
         "patches_per_epoch": int(profile["patches_per_epoch"]),
         "num_folds": NUM_FOLDS,
     }
+    if _is_mixed_protocol(noise_protocol):
+        extension_config["noise_protocol"] = noise_protocol
+        extension_config["noise_strengths"] = list(STRENGTHS)
     extension_hash = config_hash(extension_config)
     if not force and summary_path.exists():
         try:
@@ -1216,7 +1457,7 @@ def run_extension_training(
             if name not in candidate_map:
                 raise KeyError(f"Unknown complex candidate: {name}")
             candidate = dict(candidate_map[name])
-            checkpoint_root = EXTENSION_CHECKPOINTS / network / name
+            checkpoint_root = extension_checkpoints / network / name
             logger.info("Extension training %s %s", network, name)
             training_summary = train_all_folds(
                 network,
@@ -1225,9 +1466,10 @@ def run_extension_training(
                 manifest=manifest,
                 force=force,
                 checkpoint_root=checkpoint_root,
-                results_dir=EXTENSION_TRAINING_DIR,
+                results_dir=extension_training_dir,
                 stage_label="extension",
                 artifact_suffix=f"_{name}",
+                noise_protocol=noise_protocol,
             )
             results[network][name] = training_summary
             save_json(
@@ -1236,7 +1478,7 @@ def run_extension_training(
                     "extension_hash": extension_hash,
                     "extension_config": extension_config,
                     "networks": results,
-                    "training_time": _read_training_time(),
+                    "training_time": _read_training_time(noise_protocol),
                 },
                 summary_path,
             )
@@ -1245,7 +1487,7 @@ def run_extension_training(
         "extension_hash": extension_hash,
         "extension_config": extension_config,
         "networks": results,
-        "training_time": _read_training_time(),
+        "training_time": _read_training_time(noise_protocol),
     }
     save_json(summary, summary_path)
     return summary
@@ -1255,6 +1497,7 @@ def run_stage_iv(
     profile: dict | str | None = None,
     force: bool = False,
     networks: tuple[str, ...] = NETWORK_TYPES,
+    noise_protocol: str = "medium",
 ) -> dict:
     from src.config import get_profile
 
@@ -1262,9 +1505,10 @@ def run_stage_iv(
         profile = get_profile()
     elif isinstance(profile, str):
         profile = get_profile(profile)
-    ensure_dir(STAGE_DIR)
+    stage_dir = _stage_dir(noise_protocol)
+    ensure_dir(stage_dir)
     manifest = load_prepared_manifest()
-    summary_path = STAGE_DIR / "summary.json"
+    summary_path = stage_dir / "summary.json"
     stage_config = {
         "profile": profile["name"],
         "seed": SEED,
@@ -1280,6 +1524,14 @@ def run_stage_iv(
         "early_stopping_patience": int(profile["early_stopping_patience"]),
         "num_folds": NUM_FOLDS,
     }
+    if _is_mixed_protocol(noise_protocol):
+        stage_config.update(
+            {
+                "noise_protocol": noise_protocol,
+                "noise_strengths": list(STRENGTHS),
+                "sampling": "balanced_deterministic_cycle_per_image_epoch",
+            }
+        )
     stage_hash = config_hash(stage_config)
     if not force and summary_path.exists():
         try:
@@ -1295,10 +1547,21 @@ def run_stage_iv(
             pass
     result_networks = {}
     for network in networks:
-        search_summary = run_search(network, profile, manifest=manifest, force=force)
+        search_summary = run_search(
+            network,
+            profile,
+            manifest=manifest,
+            force=force,
+            noise_protocol=noise_protocol,
+        )
         selected = search_summary["best_candidate"]
         training_summary = train_all_folds(
-            network, selected, profile, manifest=manifest, force=force
+            network,
+            selected,
+            profile,
+            manifest=manifest,
+            force=force,
+            noise_protocol=noise_protocol,
         )
         result_networks[network] = {
             "search": search_summary,
@@ -1309,7 +1572,9 @@ def run_stage_iv(
         "stage_hash": stage_hash,
         "stage_config": stage_config,
         "networks": result_networks,
-        "training_time": _read_training_time(),
+        "training_time": _read_training_time(noise_protocol),
     }
+    if _is_mixed_protocol(noise_protocol):
+        summary["noise_protocol"] = noise_protocol
     save_json(summary, summary_path)
     return summary

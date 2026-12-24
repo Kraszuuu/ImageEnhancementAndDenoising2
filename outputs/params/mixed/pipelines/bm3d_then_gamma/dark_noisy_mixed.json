@@ -1,0 +1,70 @@
+{
+  "pipeline": "bm3d_then_gamma",
+  "order": "denoise_then_brighten",
+  "steps": [
+    {
+      "kind": "denoising",
+      "filter": "bm3d",
+      "params": {
+        "profile": "np",
+        "sigma": 0.1545
+      }
+    },
+    {
+      "kind": "enhancement",
+      "filter": "gamma",
+      "params": {
+        "gamma": 0.475
+      }
+    }
+  ],
+  "input_condition": "dark_noisy",
+  "noise_strength": "mixed",
+  "noise_strengths": [
+    "low",
+    "medium",
+    "high"
+  ],
+  "protocol": "mixed_noise",
+  "target": "clean_normal",
+  "validation": {
+    "psnr_mean": 14.183966443523587,
+    "psnr_std": 2.3509192871111657,
+    "ssim_mean": 0.5933692306280136,
+    "ssim_std": 0.11995916200313952,
+    "lpips_mean": 0.6053737095660635,
+    "lpips_std": 0.09458842136328176,
+    "worst_psnr": 14.050826410116313,
+    "worst_psnr_strength": "high",
+    "worst_ssim": 0.5606134757399559,
+    "worst_ssim_strength": "high",
+    "worst_lpips": 0.6547986716032028,
+    "worst_lpips_strength": "high",
+    "within_pipeline_rank_psnr": 1.0,
+    "within_pipeline_rank_ssim": 1.0,
+    "within_pipeline_rank_lpips": 1.0,
+    "within_pipeline_mean_rank": 1.0,
+    "worst_strength_mean_rank": 1.3333333333333333,
+    "rank_scope": "within_pipeline",
+    "n_images": 12
+  },
+  "selection_rule": "within-pipeline mean rank across equal-weight mixed PSNR, SSIM, LPIPS; PSNR tie-break; candidate pools from top mixed tuning parameters",
+  "candidates_tested": 7,
+  "tuning_sample_count": 12,
+  "tuning_sample_ids": [
+    "LOLv1/train/616.png",
+    "LOLv1/train/84.png",
+    "LOLv2_Real/train/00163.png",
+    "LOLv2_Real/train/00293.png",
+    "LOLv2_Synthetic/train/r0b0cd69et.png",
+    "LOLv2_Synthetic/train/r0c764979t.png",
+    "LOLv2_Synthetic/train/r1297fd0bt.png",
+    "LOLv2_Synthetic/train/r16dca6f2t.png",
+    "LOLv2_Synthetic/train/r171d73aat.png",
+    "LOLv2_Synthetic/train/r179bb406t.png",
+    "LOLv2_Synthetic/train/r17b2f789t.png",
+    "LOLv2_Synthetic/train/r1d93553ct.png"
+  ],
+  "profile": "gpu_full",
+  "seed": 912600230
+}

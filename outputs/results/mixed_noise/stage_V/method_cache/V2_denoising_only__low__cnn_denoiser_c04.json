@@ -1,0 +1,16 @@
+{
+  "signature": "596fe44323082587",
+  "scenario": "V2_denoising_only",
+  "method": "cnn_denoiser_c04",
+  "noise_strength": "low",
+  "noise_protocol": "mixed_noise",
+  "timing": {
+    "time_ms": 117.71659995429218,
+    "time_mean_ms": 117.6694999448955,
+    "time_std_ms": 0.4298833365901317,
+    "warmup": 1,
+    "repeats": 5,
+    "timing_image_id": "LOLv1/test/1.png",
+    "device": "cuda"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "filter": "gamma",
+  "kind": "enhancement",
+  "input_condition": "dark",
+  "noise_strength": null,
+  "noise_strengths": [],
+  "protocol": "medium",
+  "target": "clean_normal",
+  "params": {
+    "gamma": 0.35
+  },
+  "validation": {
+    "psnr_mean": 16.409543788358267,
+    "psnr_std": 3.963721472436895,
+    "ssim_mean": 0.6558198841909567,
+    "ssim_std": 0.2948863906528901,
+    "lpips_mean": 0.3324275934137404,
+    "lpips_std": 0.2457391594584409,
+    "worst_psnr": 16.409543788358267,
+    "worst_psnr_strength": "dark",
+    "worst_ssim": 0.6558198841909567,
+    "worst_ssim_strength": "dark",
+    "worst_lpips": 0.3324275934137404,
+    "worst_lpips_strength": "dark",
+    "within_family_rank_psnr": 4.0,
+    "within_family_rank_ssim": 1.0,
+    "within_family_rank_lpips": 7.0,
+    "within_family_mean_rank": 4.0,
+    "worst_strength_mean_rank": 4.0,
+    "rank_scope": "within_family",
+    "n_images": 48
+  },
+  "selection_rule": "within-family mean rank across equal-weight mixed PSNR, SSIM, LPIPS; PSNR tie-break; worst-strength metrics reported as secondary diagnostics",
+  "candidates_tested": 14,
+  "profile": "gpu_full",
+  "seed": 912600230
+}

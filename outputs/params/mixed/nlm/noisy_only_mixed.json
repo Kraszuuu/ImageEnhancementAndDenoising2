@@ -1,0 +1,44 @@
+{
+  "filter": "nlm",
+  "kind": "denoising",
+  "input_condition": "noisy_only",
+  "noise_strength": "mixed",
+  "noise_strengths": [
+    "low",
+    "medium",
+    "high"
+  ],
+  "protocol": "mixed_noise",
+  "target": "clean_normal",
+  "params": {
+    "h": 28.0,
+    "h_color": 25.2,
+    "search_window_size": 21,
+    "template_window_size": 7
+  },
+  "validation": {
+    "psnr_mean": 24.132458409384466,
+    "psnr_std": 1.9539865717449192,
+    "ssim_mean": 0.6732505483345853,
+    "ssim_std": 0.09416901478805034,
+    "lpips_mean": 0.48169464866320294,
+    "lpips_std": 0.049526578971907834,
+    "worst_psnr": 21.41271594064354,
+    "worst_psnr_strength": "high",
+    "worst_ssim": 0.5862594892581304,
+    "worst_ssim_strength": "high",
+    "worst_lpips": 0.541172464688619,
+    "worst_lpips_strength": "high",
+    "within_family_rank_psnr": 3.0,
+    "within_family_rank_ssim": 5.0,
+    "within_family_rank_lpips": 1.0,
+    "within_family_mean_rank": 3.0,
+    "worst_strength_mean_rank": 4.333333333333333,
+    "rank_scope": "within_family",
+    "n_images": 48
+  },
+  "selection_rule": "within-family mean rank across equal-weight mixed PSNR, SSIM, LPIPS; PSNR tie-break; worst-strength metrics reported as secondary diagnostics",
+  "candidates_tested": 18,
+  "profile": "gpu_full",
+  "seed": 912600230
+}

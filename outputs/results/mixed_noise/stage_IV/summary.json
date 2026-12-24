@@ -1,0 +1,2594 @@
+{
+  "status": "complete",
+  "stage_hash": "f241daa6385368ac",
+  "stage_config": {
+    "profile": "gpu_full",
+    "seed": 912600230,
+    "networks": [
+      "denoiser",
+      "enhancer",
+      "joint"
+    ],
+    "search_candidates": [
+      {
+        "name": "c01_baseline",
+        "base_channels": 32,
+        "depth": 3,
+        "dropout": 0.1,
+        "lr": 0.0005,
+        "weight_decay": 0.0001,
+        "scheduler": "cosine",
+        "lambda_perceptual": 0.05,
+        "patch_size": 256,
+        "batch_size": 8
+      },
+      {
+        "name": "c02_lr_low",
+        "base_channels": 32,
+        "depth": 3,
+        "dropout": 0.1,
+        "lr": 0.0002,
+        "weight_decay": 0.0001,
+        "scheduler": "cosine",
+        "lambda_perceptual": 0.05,
+        "patch_size": 256,
+        "batch_size": 8
+      },
+      {
+        "name": "c03_lr_high",
+        "base_channels": 32,
+        "depth": 3,
+        "dropout": 0.1,
+        "lr": 0.001,
+        "weight_decay": 0.0001,
+        "scheduler": "cosine",
+        "lambda_perceptual": 0.05,
+        "patch_size": 256,
+        "batch_size": 8
+      },
+      {
+        "name": "c04_dropout_0",
+        "base_channels": 32,
+        "depth": 3,
+        "dropout": 0.0,
+        "lr": 0.0005,
+        "weight_decay": 0.0001,
+        "scheduler": "cosine",
+        "lambda_perceptual": 0.05,
+        "patch_size": 256,
+        "batch_size": 8
+      },
+      {
+        "name": "c05_dropout_02",
+        "base_channels": 32,
+        "depth": 3,
+        "dropout": 0.2,
+        "lr": 0.0005,
+        "weight_decay": 0.0001,
+        "scheduler": "cosine",
+        "lambda_perceptual": 0.05,
+        "patch_size": 256,
+        "batch_size": 8
+      },
+      {
+        "name": "c06_perceptual_low",
+        "base_channels": 32,
+        "depth": 3,
+        "dropout": 0.1,
+        "lr": 0.0005,
+        "weight_decay": 0.0001,
+        "scheduler": "cosine",
+        "lambda_perceptual": 0.01,
+        "patch_size": 256,
+        "batch_size": 8
+      },
+      {
+        "name": "c07_perceptual_high",
+        "base_channels": 32,
+        "depth": 3,
+        "dropout": 0.1,
+        "lr": 0.0005,
+        "weight_decay": 0.0001,
+        "scheduler": "cosine",
+        "lambda_perceptual": 0.1,
+        "patch_size": 256,
+        "batch_size": 8
+      },
+      {
+        "name": "c08_width_24",
+        "base_channels": 24,
+        "depth": 3,
+        "dropout": 0.1,
+        "lr": 0.0005,
+        "weight_decay": 0.0001,
+        "scheduler": "cosine",
+        "lambda_perceptual": 0.05,
+        "patch_size": 256,
+        "batch_size": 8
+      },
+      {
+        "name": "c09_depth_4",
+        "base_channels": 32,
+        "depth": 4,
+        "dropout": 0.1,
+        "lr": 0.0005,
+        "weight_decay": 0.0001,
+        "scheduler": "cosine",
+        "lambda_perceptual": 0.05,
+        "patch_size": 256,
+        "batch_size": 8
+      },
+      {
+        "name": "c10_small_patch_batch",
+        "base_channels": 32,
+        "depth": 3,
+        "dropout": 0.1,
+        "lr": 0.0005,
+        "weight_decay": 1e-05,
+        "scheduler": "plateau",
+        "lambda_perceptual": 0.05,
+        "patch_size": 192,
+        "batch_size": 12
+      }
+    ],
+    "epochs": 40,
+    "search_epochs": 8,
+    "patches_per_epoch": 512,
+    "patch_size_profile": 256,
+    "batch_size_profile": 8,
+    "base_channels_profile": 32,
+    "depth_profile": 3,
+    "early_stopping_patience": 6,
+    "num_folds": 5,
+    "noise_protocol": "mixed_noise",
+    "noise_strengths": [
+      "low",
+      "medium",
+      "high"
+    ],
+    "sampling": "balanced_deterministic_cycle_per_image_epoch"
+  },
+  "networks": {
+    "denoiser": {
+      "search": {
+        "status": "complete",
+        "search_hash": "f8a9ae4813bbb484",
+        "search_config": {
+          "network": "denoiser",
+          "profile": "gpu_full",
+          "seed": 912600230,
+          "fold": 0,
+          "search_epochs": 8,
+          "patches_per_epoch": 512,
+          "val_patches": 64,
+          "sample_image_ids": [
+            "LOLv1/train/183.png",
+            "LOLv1/train/215.png",
+            "LOLv1/train/232.png",
+            "LOLv1/train/244.png",
+            "LOLv1/train/450.png",
+            "LOLv1/train/468.png",
+            "LOLv1/train/473.png",
+            "LOLv1/train/522.png",
+            "LOLv1/train/616.png",
+            "LOLv1/train/645.png",
+            "LOLv1/train/84.png",
+            "LOLv1/train/86.png",
+            "LOLv2_Real/train/00214.png",
+            "LOLv2_Real/train/00245.png",
+            "LOLv2_Real/train/00266.png",
+            "LOLv2_Real/train/00341.png",
+            "LOLv2_Real/train/00345.png",
+            "LOLv2_Real/train/00388.png",
+            "LOLv2_Real/train/00425.png",
+            "LOLv2_Real/train/00449.png",
+            "LOLv2_Real/train/00456.png",
+            "LOLv2_Synthetic/train/r006fcc20t.png",
+            "LOLv2_Synthetic/train/r0176fbcat.png",
+            "LOLv2_Synthetic/train/r019eb1cbt.png",
+            "LOLv2_Synthetic/train/r01c95f68t.png",
+            "LOLv2_Synthetic/train/r02513d19t.png",
+            "LOLv2_Synthetic/train/r029afdb0t.png",
+            "LOLv2_Synthetic/train/r04eb0d0ft.png",
+            "LOLv2_Synthetic/train/r057282fet.png",
+            "LOLv2_Synthetic/train/r07c51648t.png",
+            "LOLv2_Synthetic/train/r07e35007t.png",
+            "LOLv2_Synthetic/train/r0a19cb85t.png",
+            "LOLv2_Synthetic/train/r0a42c0f6t.png",
+            "LOLv2_Synthetic/train/r0adac68bt.png",
+            "LOLv2_Synthetic/train/r0b3220e1t.png",
+            "LOLv2_Synthetic/train/r0d61db4ct.png",
+            "LOLv2_Synthetic/train/r0fef53bft.png",
+            "LOLv2_Synthetic/train/r113b7fb4t.png",
+            "LOLv2_Synthetic/train/r12c1798bt.png",
+            "LOLv2_Synthetic/train/r13ae7d1et.png",
+            "LOLv2_Synthetic/train/r18fafe10t.png",
+            "LOLv2_Synthetic/train/r193b12aet.png",
+            "LOLv2_Synthetic/train/r19ba7288t.png",
+            "LOLv2_Synthetic/train/r1a8fe570t.png",
+            "LOLv2_Synthetic/train/r1ad9cd64t.png",
+            "LOLv2_Synthetic/train/r1bc4e4act.png",
+            "LOLv2_Synthetic/train/r1cde4afbt.png",
+            "LOLv2_Synthetic/train/r1ddc0c98t.png"
+          ],
+          "candidates": [
+            {
+              "name": "c01_baseline",
+              "base_channels": 32,
+              "depth": 3,
+              "dropout": 0.1,
+              "lr": 0.0005,
+              "weight_decay": 0.0001,
+              "scheduler": "cosine",
+              "lambda_perceptual": 0.05,
+              "patch_size": 256,
+              "batch_size": 8
+            },
+            {
+              "name": "c02_lr_low",
+              "base_channels": 32,
+              "depth": 3,
+              "dropout": 0.1,
+              "lr": 0.0002,
+              "weight_decay": 0.0001,
+              "scheduler": "cosine",
+              "lambda_perceptual": 0.05,
+              "patch_size": 256,
+              "batch_size": 8
+            },
+            {
+              "name": "c03_lr_high",
+              "base_channels": 32,
+              "depth": 3,
+              "dropout": 0.1,
+              "lr": 0.001,
+              "weight_decay": 0.0001,
+              "scheduler": "cosine",
+              "lambda_perceptual": 0.05,
+              "patch_size": 256,
+              "batch_size": 8
+            },
+            {
+              "name": "c04_dropout_0",
+              "base_channels": 32,
+              "depth": 3,
+              "dropout": 0.0,
+              "lr": 0.0005,
+              "weight_decay": 0.0001,
+              "scheduler": "cosine",
+              "lambda_perceptual": 0.05,
+              "patch_size": 256,
+              "batch_size": 8
+            },
+            {
+              "name": "c05_dropout_02",
+              "base_channels": 32,
+              "depth": 3,
+              "dropout": 0.2,
+              "lr": 0.0005,
+              "weight_decay": 0.0001,
+              "scheduler": "cosine",
+              "lambda_perceptual": 0.05,
+              "patch_size": 256,
+              "batch_size": 8
+            },
+            {
+              "name": "c06_perceptual_low",
+              "base_channels": 32,
+              "depth": 3,
+              "dropout": 0.1,
+              "lr": 0.0005,
+              "weight_decay": 0.0001,
+              "scheduler": "cosine",
+              "lambda_perceptual": 0.01,
+              "patch_size": 256,
+              "batch_size": 8
+            },
+            {
+              "name": "c07_perceptual_high",
+              "base_channels": 32,
+              "depth": 3,
+              "dropout": 0.1,
+              "lr": 0.0005,
+              "weight_decay": 0.0001,
+              "scheduler": "cosine",
+              "lambda_perceptual": 0.1,
+              "patch_size": 256,
+              "batch_size": 8
+            },
+            {
+              "name": "c08_width_24",
+              "base_channels": 24,
+              "depth": 3,
+              "dropout": 0.1,
+              "lr": 0.0005,
+              "weight_decay": 0.0001,
+              "scheduler": "cosine",
+              "lambda_perceptual": 0.05,
+              "patch_size": 256,
+              "batch_size": 8
+            },
+            {
+              "name": "c09_depth_4",
+              "base_channels": 32,
+              "depth": 4,
+              "dropout": 0.1,
+              "lr": 0.0005,
+              "weight_decay": 0.0001,
+              "scheduler": "cosine",
+              "lambda_perceptual": 0.05,
+              "patch_size": 256,
+              "batch_size": 8
+            },
+            {
+              "name": "c10_small_patch_batch",
+              "base_channels": 32,
+              "depth": 3,
+              "dropout": 0.1,
+              "lr": 0.0005,
+              "weight_decay": 1e-05,
+              "scheduler": "plateau",
+              "lambda_perceptual": 0.05,
+              "patch_size": 192,
+              "batch_size": 12
+            }
+          ],
+          "selection_rule": "mean rank across equal-weight mixed PSNR, SSIM, LPIPS on validation; PSNR tie-break",
+          "noise_protocol": "mixed_noise",
+          "noise_strengths": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "input_columns": [
+            "noisy_only_low_path",
+            "noisy_only_medium_path",
+            "noisy_only_high_path"
+          ]
+        },
+        "network": "denoiser",
+        "profile": "gpu_full",
+        "n_candidates": 10,
+        "best_candidate_name": "c04_dropout_0",
+        "best_candidate": {
+          "base_channels": 32,
+          "batch_size": 8,
+          "depth": 3,
+          "dropout": 0.0,
+          "lambda_perceptual": 0.05,
+          "lr": 0.0005,
+          "name": "c04_dropout_0",
+          "patch_size": 256,
+          "scheduler": "cosine",
+          "weight_decay": 0.0001
+        },
+        "best_metrics": {
+          "mean_psnr": 28.033724902100197,
+          "std_psnr": 2.192128839456529,
+          "mean_ssim": 0.7347461026575829,
+          "std_ssim": 0.0396749627247376,
+          "mean_lpips": 0.3983192181007729,
+          "std_lpips": 0.054651292624532,
+          "mean_rank": 1.0,
+          "n_images": 48
+        },
+        "results_csv": "results/mixed_noise/stage_IV/search_denoiser.csv",
+        "search_tag": null,
+        "selection_rule": "mean rank across equal-weight mixed PSNR, SSIM, LPIPS on validation; PSNR tie-break",
+        "total_train_elapsed_s": 1739.8543266003253,
+        "noise_protocol": "mixed_noise",
+        "noise_strengths": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "best_metrics_by_noise_strength": {
+          "high": {
+            "lpips_mean": 0.5038624039540688,
+            "lpips_std": 0.07150268552547082,
+            "n_images": 48,
+            "psnr_mean": 25.463615534851623,
+            "psnr_std": 1.4076179801920095,
+            "ssim_mean": 0.5883561459680399,
+            "ssim_std": 0.06583224132533425
+          },
+          "low": {
+            "lpips_mean": 0.29878963188578683,
+            "lpips_std": 0.04275276894271007,
+            "n_images": 48,
+            "psnr_mean": 30.191675183499665,
+            "psnr_std": 2.981812343424873,
+            "ssim_mean": 0.8544014890988668,
+            "ssim_std": 0.044520292185430146
+          },
+          "medium": {
+            "lpips_mean": 0.3923056184624632,
+            "lpips_std": 0.056942561152021544,
+            "n_images": 48,
+            "psnr_mean": 28.4458839879493,
+            "psnr_std": 2.2493252247994397,
+            "ssim_mean": 0.7614806729058424,
+            "ssim_std": 0.040206398674635005
+          }
+        },
+        "best_worst_strength": {
+          "worst_psnr": 25.463615534851623,
+          "worst_psnr_strength": "high",
+          "worst_ssim": 0.5883561459680399,
+          "worst_ssim_strength": "high",
+          "worst_lpips": 0.5038624039540688,
+          "worst_lpips_strength": "high"
+        }
+      },
+      "training": {
+        "network": "denoiser",
+        "candidate_name": "c04_dropout_0",
+        "checkpoint_root": "checkpoints\\mixed_noise\\denoiser",
+        "folds": {
+          "0": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 30.900749051432765,
+                "ssim_mean": 0.8540331930176825,
+                "lpips_mean": 0.2741847865315329,
+                "psnr_std": 2.414690858794195,
+                "ssim_std": 0.039921869971997155,
+                "lpips_std": 0.04881387692311674,
+                "n_images": 312
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 32.19119926284004,
+                  "ssim_mean": 0.8604792661510162,
+                  "lpips_mean": 0.3112566464803588,
+                  "psnr_std": 2.324453861752839,
+                  "ssim_std": 0.029712606817018615,
+                  "lpips_std": 0.05304595668365138,
+                  "n_images": 71
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 32.25682251981159,
+                  "ssim_mean": 0.8723820124262123,
+                  "lpips_mean": 0.2866635101056227,
+                  "psnr_std": 1.673222395476391,
+                  "ssim_std": 0.025219888707100593,
+                  "lpips_std": 0.03939835467166821,
+                  "n_images": 62
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 29.919193073503127,
+                  "ssim_mean": 0.8451209137115622,
+                  "lpips_mean": 0.25515806631946475,
+                  "psnr_std": 2.1884460928212675,
+                  "ssim_std": 0.04466470523332678,
+                  "lpips_std": 0.039222632008703774,
+                  "n_images": 179
+                }
+              },
+              "by_noise_strength": {
+                "high": {
+                  "psnr_mean": 28.06358497932406,
+                  "ssim_mean": 0.7678041479144341,
+                  "lpips_mean": 0.38404517334241134,
+                  "psnr_std": 2.1831156727331034,
+                  "ssim_std": 0.05325141798737084,
+                  "lpips_std": 0.058175594375834264,
+                  "n_images": 312
+                },
+                "low": {
+                  "psnr_mean": 33.681273852472934,
+                  "ssim_mean": 0.9237526093537991,
+                  "lpips_mean": 0.17645538244874048,
+                  "psnr_std": 2.588924841456779,
+                  "ssim_std": 0.027124312948515476,
+                  "lpips_std": 0.04812899959392173,
+                  "n_images": 312
+                },
+                "medium": {
+                  "psnr_mean": 30.95738832250129,
+                  "ssim_mean": 0.8705428217848142,
+                  "lpips_mean": 0.26205380380344695,
+                  "psnr_std": 2.4996518620230646,
+                  "ssim_std": 0.04278918355067557,
+                  "lpips_std": 0.05032695824255057,
+                  "n_images": 312
+                }
+              },
+              "worst_strength": {
+                "psnr_strength": "high",
+                "psnr_mean": 28.06358497932406,
+                "ssim_strength": "high",
+                "ssim_mean": 0.7678041479144341,
+                "lpips_strength": "high",
+                "lpips_mean": 0.38404517334241134
+              }
+            },
+            "metrics_csv": "checkpoints\\mixed_noise\\denoiser\\fold_0\\metrics.csv",
+            "metrics_json": "checkpoints\\mixed_noise\\denoiser\\fold_0\\metrics.json",
+            "epochs_run": 40,
+            "elapsed_train_s": 868.2174204002367,
+            "skipped": true
+          },
+          "1": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 30.391426904772224,
+                "ssim_mean": 0.8335271439491174,
+                "lpips_mean": 0.30414315836870265,
+                "psnr_std": 2.342538836641635,
+                "ssim_std": 0.048733637574685344,
+                "lpips_std": 0.0508524374332787,
+                "n_images": 312
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 31.355064625627183,
+                  "ssim_mean": 0.8406774441401165,
+                  "lpips_mean": 0.32401145909513746,
+                  "psnr_std": 2.070865204637314,
+                  "ssim_std": 0.04408576242604756,
+                  "lpips_std": 0.0540948937461857,
+                  "n_images": 70
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 31.765568925161705,
+                  "ssim_mean": 0.8490657777082723,
+                  "lpips_mean": 0.32531769052555,
+                  "psnr_std": 2.1809986696881163,
+                  "ssim_std": 0.026566234919642138,
+                  "lpips_std": 0.045426954113110526,
+                  "n_images": 61
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 29.555640696465012,
+                  "ssim_mean": 0.8255250573597341,
+                  "lpips_mean": 0.2893231168636301,
+                  "psnr_std": 2.1221261348758818,
+                  "ssim_std": 0.05421422900957804,
+                  "lpips_std": 0.04590215903882434,
+                  "n_images": 181
+                }
+              },
+              "by_noise_strength": {
+                "high": {
+                  "psnr_mean": 27.503830054360535,
+                  "ssim_mean": 0.7344789321605976,
+                  "lpips_mean": 0.41094679060654765,
+                  "psnr_std": 1.9785428275750387,
+                  "ssim_std": 0.058390895301383375,
+                  "lpips_std": 0.059009971837737187,
+                  "n_images": 312
+                },
+                "low": {
+                  "psnr_mean": 33.094494234273114,
+                  "ssim_mean": 0.9116473897145345,
+                  "lpips_mean": 0.2054501232237388,
+                  "psnr_std": 2.6572447515317963,
+                  "ssim_std": 0.038379304692755765,
+                  "lpips_std": 0.04953098620569947,
+                  "n_images": 312
+                },
+                "medium": {
+                  "psnr_mean": 30.575956425683007,
+                  "ssim_mean": 0.8544551099722202,
+                  "lpips_mean": 0.29603256127582145,
+                  "psnr_std": 2.432989344944718,
+                  "ssim_std": 0.05527755138940441,
+                  "lpips_std": 0.05295710128132275,
+                  "n_images": 312
+                }
+              },
+              "worst_strength": {
+                "psnr_strength": "high",
+                "psnr_mean": 27.503830054360535,
+                "ssim_strength": "high",
+                "ssim_mean": 0.7344789321605976,
+                "lpips_strength": "high",
+                "lpips_mean": 0.41094679060654765
+              }
+            },
+            "metrics_csv": "checkpoints\\mixed_noise\\denoiser\\fold_1\\metrics.csv",
+            "metrics_json": "checkpoints\\mixed_noise\\denoiser\\fold_1\\metrics.json",
+            "epochs_run": 40,
+            "elapsed_train_s": 784.271338400431,
+            "skipped": false
+          },
+          "2": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 31.24948235027574,
+                "ssim_mean": 0.8547446175645559,
+                "lpips_mean": 0.27728520867884415,
+                "psnr_std": 2.297852983216596,
+                "ssim_std": 0.04502622514601106,
+                "lpips_std": 0.049101428173767586,
+                "n_images": 312
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 32.809383823791315,
+                  "ssim_mean": 0.8693870382615362,
+                  "lpips_mean": 0.3093756226052242,
+                  "psnr_std": 1.8176685216920627,
+                  "ssim_std": 0.028113296465294733,
+                  "lpips_std": 0.04261436744413772,
+                  "n_images": 83
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 32.37183144918183,
+                  "ssim_mean": 0.8769535156091055,
+                  "lpips_mean": 0.2759454245865345,
+                  "psnr_std": 1.5662564114062407,
+                  "ssim_std": 0.025166886163786227,
+                  "lpips_std": 0.038834258900947514,
+                  "n_images": 50
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 30.21267074554336,
+                  "ssim_mean": 0.8417515124244619,
+                  "lpips_mean": 0.2627795374426762,
+                  "psnr_std": 2.1049941144749296,
+                  "ssim_std": 0.05083616052038341,
+                  "lpips_std": 0.047440518060277,
+                  "n_images": 179
+                }
+              },
+              "by_noise_strength": {
+                "high": {
+                  "psnr_mean": 28.338061273411988,
+                  "ssim_mean": 0.7711478662796509,
+                  "lpips_mean": 0.3838810929789757,
+                  "psnr_std": 2.164585115177279,
+                  "ssim_std": 0.05932087517571428,
+                  "lpips_std": 0.0530412264808875,
+                  "n_images": 312
+                },
+                "low": {
+                  "psnr_mean": 34.11585124162243,
+                  "ssim_mean": 0.9235000000932277,
+                  "lpips_mean": 0.1827916938286179,
+                  "psnr_std": 2.385171314921522,
+                  "ssim_std": 0.029060615168032482,
+                  "lpips_std": 0.05286760088742112,
+                  "n_images": 312
+                },
+                "medium": {
+                  "psnr_mean": 31.294534535792803,
+                  "ssim_mean": 0.8695859863207891,
+                  "lpips_mean": 0.26518283922893876,
+                  "psnr_std": 2.379202948744381,
+                  "ssim_std": 0.049411276404406415,
+                  "lpips_std": 0.05168214578198254,
+                  "n_images": 312
+                }
+              },
+              "worst_strength": {
+                "psnr_strength": "high",
+                "psnr_mean": 28.338061273411988,
+                "ssim_strength": "high",
+                "ssim_mean": 0.7711478662796509,
+                "lpips_strength": "high",
+                "lpips_mean": 0.3838810929789757
+              }
+            },
+            "metrics_csv": "checkpoints\\mixed_noise\\denoiser\\fold_2\\metrics.csv",
+            "metrics_json": "checkpoints\\mixed_noise\\denoiser\\fold_2\\metrics.json",
+            "epochs_run": 40,
+            "elapsed_train_s": 1114.609013100271,
+            "skipped": false
+          },
+          "3": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 31.00788825473914,
+                "ssim_mean": 0.852732025564481,
+                "lpips_mean": 0.2851018318030824,
+                "psnr_std": 2.2093895620638238,
+                "ssim_std": 0.04089468685422894,
+                "lpips_std": 0.04789278610012201,
+                "n_images": 312
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 31.906415551432577,
+                  "ssim_mean": 0.8531594236691792,
+                  "lpips_mean": 0.31592413471804726,
+                  "psnr_std": 2.119107772027104,
+                  "ssim_std": 0.0364252787568067,
+                  "lpips_std": 0.044372322749652165,
+                  "n_images": 75
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 32.26215987850978,
+                  "ssim_mean": 0.867279756952215,
+                  "lpips_mean": 0.29578035646750606,
+                  "psnr_std": 1.6428527957915489,
+                  "ssim_std": 0.027143826941473135,
+                  "lpips_std": 0.035225413146621094,
+                  "n_images": 54
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 30.26952642448984,
+                  "ssim_mean": 0.8482640892104373,
+                  "lpips_mean": 0.26931870037957834,
+                  "psnr_std": 2.08453245743733,
+                  "ssim_std": 0.04480616069279663,
+                  "lpips_std": 0.04544692538600663,
+                  "n_images": 183
+                }
+              },
+              "by_noise_strength": {
+                "high": {
+                  "psnr_mean": 28.10427735045746,
+                  "ssim_mean": 0.7663486419388881,
+                  "lpips_mean": 0.39546879801230556,
+                  "psnr_std": 2.014544700932633,
+                  "ssim_std": 0.05176989930593048,
+                  "lpips_std": 0.0560809439210329,
+                  "n_images": 312
+                },
+                "low": {
+                  "psnr_mean": 33.844750598086534,
+                  "ssim_mean": 0.9223812596920209,
+                  "lpips_mean": 0.1849513712983865,
+                  "psnr_std": 2.3565685185390386,
+                  "ssim_std": 0.030423972735396716,
+                  "lpips_std": 0.047384285476422275,
+                  "n_images": 312
+                },
+                "medium": {
+                  "psnr_mean": 31.07463681567344,
+                  "ssim_mean": 0.8694661750625341,
+                  "lpips_mean": 0.27488532609855515,
+                  "psnr_std": 2.301762424932252,
+                  "ssim_std": 0.0440692014786012,
+                  "lpips_std": 0.04995533185849135,
+                  "n_images": 312
+                }
+              },
+              "worst_strength": {
+                "psnr_strength": "high",
+                "psnr_mean": 28.10427735045746,
+                "ssim_strength": "high",
+                "ssim_mean": 0.7663486419388881,
+                "lpips_strength": "high",
+                "lpips_mean": 0.39546879801230556
+              }
+            },
+            "metrics_csv": "checkpoints\\mixed_noise\\denoiser\\fold_3\\metrics.csv",
+            "metrics_json": "checkpoints\\mixed_noise\\denoiser\\fold_3\\metrics.json",
+            "epochs_run": 40,
+            "elapsed_train_s": 1227.8549692997476,
+            "skipped": false
+          },
+          "4": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 31.15583746113652,
+                "ssim_mean": 0.8581799098788604,
+                "lpips_mean": 0.2775644314138963,
+                "psnr_std": 2.4188789596597906,
+                "ssim_std": 0.043761742169677806,
+                "lpips_std": 0.049299921693278084,
+                "n_images": 311
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 32.8897258101737,
+                  "ssim_mean": 0.8743069503850083,
+                  "lpips_mean": 0.316931693171098,
+                  "psnr_std": 2.355503140825372,
+                  "ssim_std": 0.03319316539024381,
+                  "lpips_std": 0.04964593467409719,
+                  "n_images": 82
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 31.84427423061717,
+                  "ssim_mean": 0.8772940000677422,
+                  "lpips_mean": 0.2689853374864541,
+                  "psnr_std": 1.9680551007572176,
+                  "ssim_std": 0.034239425737393955,
+                  "lpips_std": 0.0350599324490084,
+                  "n_images": 51
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 30.159831169762583,
+                  "ssim_mean": 0.8452740900971917,
+                  "lpips_mean": 0.26188700628023914,
+                  "psnr_std": 2.0110301904716383,
+                  "ssim_std": 0.04595125227682977,
+                  "lpips_std": 0.04216734035493356,
+                  "n_images": 178
+                }
+              },
+              "by_noise_strength": {
+                "high": {
+                  "psnr_mean": 28.264218376552655,
+                  "ssim_mean": 0.7781321214709634,
+                  "lpips_mean": 0.3836819088727332,
+                  "psnr_std": 2.2237383390508207,
+                  "ssim_std": 0.054835715685917885,
+                  "lpips_std": 0.054806548378512385,
+                  "n_images": 311
+                },
+                "low": {
+                  "psnr_mean": 34.00576214742677,
+                  "ssim_mean": 0.9239863538665404,
+                  "lpips_mean": 0.18161037787076362,
+                  "psnr_std": 2.559355396011104,
+                  "ssim_std": 0.03057390006994839,
+                  "lpips_std": 0.05467610190672832,
+                  "n_images": 311
+                },
+                "medium": {
+                  "psnr_mean": 31.19753185943014,
+                  "ssim_mean": 0.8724212542990779,
+                  "lpips_mean": 0.26740100749819223,
+                  "psnr_std": 2.523029538160266,
+                  "ssim_std": 0.04827674007060905,
+                  "lpips_std": 0.0511874476323143,
+                  "n_images": 311
+                }
+              },
+              "worst_strength": {
+                "psnr_strength": "high",
+                "psnr_mean": 28.264218376552655,
+                "ssim_strength": "high",
+                "ssim_mean": 0.7781321214709634,
+                "lpips_strength": "high",
+                "lpips_mean": 0.3836819088727332
+              }
+            },
+            "metrics_csv": "checkpoints\\mixed_noise\\denoiser\\fold_4\\metrics.csv",
+            "metrics_json": "checkpoints\\mixed_noise\\denoiser\\fold_4\\metrics.json",
+            "epochs_run": 40,
+            "elapsed_train_s": 1320.126837899792,
+            "skipped": false
+          }
+        },
+        "ensemble_config": "checkpoints\\mixed_noise\\denoiser\\ensemble.json",
+        "validation_oof": {
+          "overall": {
+            "psnr_mean": 30.940939049078935,
+            "ssim_mean": 0.8506385437859054,
+            "lpips_mean": 0.28365979064076735,
+            "psnr_std": 2.35707757257001,
+            "ssim_std": 0.04464539402570152,
+            "lpips_std": 0.0503852287437625,
+            "n_images": 1559
+          },
+          "by_dataset_source": {
+            "LOLv1": {
+              "psnr_mean": 32.266528114493205,
+              "ssim_mean": 0.8603167975564225,
+              "lpips_mean": 0.31533047154037347,
+              "psnr_std": 2.2180313756323065,
+              "ssim_std": 0.03651151636062635,
+              "lpips_std": 0.04899937799758356,
+              "n_images": 381
+            },
+            "LOLv2_Real": {
+              "psnr_mean": 32.0950679579974,
+              "ssim_mean": 0.8679981074458974,
+              "lpips_mean": 0.2917452497805337,
+              "psnr_std": 1.8451467149175353,
+              "ssim_std": 0.029700639807933048,
+              "lpips_std": 0.043964983162672236,
+              "n_images": 278
+            },
+            "LOLv2_Synthetic": {
+              "psnr_mean": 30.02327541507652,
+              "ssim_mean": 0.8411792400258559,
+              "lpips_mean": 0.26775502723676187,
+              "psnr_std": 2.119478525389271,
+              "ssim_std": 0.04892491100514987,
+              "lpips_std": 0.04567620763216508,
+              "n_images": 900
+            }
+          },
+          "by_noise_strength": {
+            "high": {
+              "psnr_mean": 28.05466007457649,
+              "ssim_mean": 0.7635730091886233,
+              "lpips_mean": 0.3916098347663726,
+              "psnr_std": 2.1353345086331075,
+              "ssim_std": 0.05760727777636406,
+              "lpips_std": 0.057267931710499466,
+              "n_images": 1559
+            },
+            "low": {
+              "psnr_mean": 33.74826135016273,
+              "ssim_mean": 0.9210516413180319,
+              "lpips_mean": 0.18625476690650827,
+              "psnr_std": 2.537648901299495,
+              "ssim_std": 0.031704600213510396,
+              "lpips_std": 0.05157145406363351,
+              "n_images": 1559
+            },
+            "medium": {
+              "psnr_mean": 31.019895722497594,
+              "ssim_mean": 0.8672909808510615,
+              "lpips_mean": 0.2731147702494212,
+              "psnr_std": 2.4413790438706022,
+              "ssim_std": 0.048605358272307164,
+              "lpips_std": 0.0526700065474083,
+              "n_images": 1559
+            }
+          },
+          "worst_strength": {
+            "psnr_strength": "high",
+            "psnr_mean": 28.05466007457649,
+            "ssim_strength": "high",
+            "ssim_mean": 0.7635730091886233,
+            "lpips_strength": "high",
+            "lpips_mean": 0.3916098347663726
+          }
+        },
+        "validation_fold0": {
+          "overall": {
+            "psnr_mean": 30.900749051432765,
+            "ssim_mean": 0.8540331930176825,
+            "lpips_mean": 0.2741847865315329,
+            "psnr_std": 2.414690858794195,
+            "ssim_std": 0.039921869971997155,
+            "lpips_std": 0.04881387692311674,
+            "n_images": 312
+          },
+          "by_dataset_source": {
+            "LOLv1": {
+              "psnr_mean": 32.19119926284004,
+              "ssim_mean": 0.8604792661510162,
+              "lpips_mean": 0.3112566464803588,
+              "psnr_std": 2.324453861752839,
+              "ssim_std": 0.029712606817018615,
+              "lpips_std": 0.05304595668365138,
+              "n_images": 71
+            },
+            "LOLv2_Real": {
+              "psnr_mean": 32.25682251981159,
+              "ssim_mean": 0.8723820124262123,
+              "lpips_mean": 0.2866635101056227,
+              "psnr_std": 1.673222395476391,
+              "ssim_std": 0.025219888707100593,
+              "lpips_std": 0.03939835467166821,
+              "n_images": 62
+            },
+            "LOLv2_Synthetic": {
+              "psnr_mean": 29.919193073503127,
+              "ssim_mean": 0.8451209137115622,
+              "lpips_mean": 0.25515806631946475,
+              "psnr_std": 2.1884460928212675,
+              "ssim_std": 0.04466470523332678,
+              "lpips_std": 0.039222632008703774,
+              "n_images": 179
+            }
+          },
+          "by_noise_strength": {
+            "high": {
+              "psnr_mean": 28.06358497932406,
+              "ssim_mean": 0.7678041479144341,
+              "lpips_mean": 0.38404517334241134,
+              "psnr_std": 2.1831156727331034,
+              "ssim_std": 0.05325141798737084,
+              "lpips_std": 0.058175594375834264,
+              "n_images": 312
+            },
+            "low": {
+              "psnr_mean": 33.681273852472934,
+              "ssim_mean": 0.9237526093537991,
+              "lpips_mean": 0.17645538244874048,
+              "psnr_std": 2.588924841456779,
+              "ssim_std": 0.027124312948515476,
+              "lpips_std": 0.04812899959392173,
+              "n_images": 312
+            },
+            "medium": {
+              "psnr_mean": 30.95738832250129,
+              "ssim_mean": 0.8705428217848142,
+              "lpips_mean": 0.26205380380344695,
+              "psnr_std": 2.4996518620230646,
+              "ssim_std": 0.04278918355067557,
+              "lpips_std": 0.05032695824255057,
+              "n_images": 312
+            }
+          },
+          "worst_strength": {
+            "psnr_strength": "high",
+            "psnr_mean": 28.06358497932406,
+            "ssim_strength": "high",
+            "ssim_mean": 0.7678041479144341,
+            "lpips_strength": "high",
+            "lpips_mean": 0.38404517334241134
+          }
+        },
+        "validation_oof_csv": "results\\mixed_noise\\stage_IV\\denoiser_validation_oof.csv",
+        "validation_fold0_csv": "results\\mixed_noise\\stage_IV\\denoiser_validation_fold0.csv",
+        "total_fold_elapsed_s": 5315.079579100478
+      }
+    },
+    "enhancer": {
+      "search": {
+        "status": "complete",
+        "search_hash": "9cb8d7436dae6c3b",
+        "search_config": {
+          "network": "enhancer",
+          "profile": "gpu_full",
+          "seed": 912600230,
+          "fold": 0,
+          "search_epochs": 8,
+          "patches_per_epoch": 512,
+          "val_patches": 64,
+          "sample_image_ids": [
+            "LOLv1/train/183.png",
+            "LOLv1/train/215.png",
+            "LOLv1/train/232.png",
+            "LOLv1/train/244.png",
+            "LOLv1/train/450.png",
+            "LOLv1/train/468.png",
+            "LOLv1/train/473.png",
+            "LOLv1/train/522.png",
+            "LOLv1/train/616.png",
+            "LOLv1/train/645.png",
+            "LOLv1/train/84.png",
+            "LOLv1/train/86.png",
+            "LOLv2_Real/train/00214.png",
+            "LOLv2_Real/train/00245.png",
+            "LOLv2_Real/train/00266.png",
+            "LOLv2_Real/train/00341.png",
+            "LOLv2_Real/train/00345.png",
+            "LOLv2_Real/train/00388.png",
+            "LOLv2_Real/train/00425.png",
+            "LOLv2_Real/train/00449.png",
+            "LOLv2_Real/train/00456.png",
+            "LOLv2_Synthetic/train/r006fcc20t.png",
+            "LOLv2_Synthetic/train/r0176fbcat.png",
+            "LOLv2_Synthetic/train/r019eb1cbt.png",
+            "LOLv2_Synthetic/train/r01c95f68t.png",
+            "LOLv2_Synthetic/train/r02513d19t.png",
+            "LOLv2_Synthetic/train/r029afdb0t.png",
+            "LOLv2_Synthetic/train/r04eb0d0ft.png",
+            "LOLv2_Synthetic/train/r057282fet.png",
+            "LOLv2_Synthetic/train/r07c51648t.png",
+            "LOLv2_Synthetic/train/r07e35007t.png",
+            "LOLv2_Synthetic/train/r0a19cb85t.png",
+            "LOLv2_Synthetic/train/r0a42c0f6t.png",
+            "LOLv2_Synthetic/train/r0adac68bt.png",
+            "LOLv2_Synthetic/train/r0b3220e1t.png",
+            "LOLv2_Synthetic/train/r0d61db4ct.png",
+            "LOLv2_Synthetic/train/r0fef53bft.png",
+            "LOLv2_Synthetic/train/r113b7fb4t.png",
+            "LOLv2_Synthetic/train/r12c1798bt.png",
+            "LOLv2_Synthetic/train/r13ae7d1et.png",
+            "LOLv2_Synthetic/train/r18fafe10t.png",
+            "LOLv2_Synthetic/train/r193b12aet.png",
+            "LOLv2_Synthetic/train/r19ba7288t.png",
+            "LOLv2_Synthetic/train/r1a8fe570t.png",
+            "LOLv2_Synthetic/train/r1ad9cd64t.png",
+            "LOLv2_Synthetic/train/r1bc4e4act.png",
+            "LOLv2_Synthetic/train/r1cde4afbt.png",
+            "LOLv2_Synthetic/train/r1ddc0c98t.png"
+          ],
+          "candidates": [
+            {
+              "name": "c01_baseline",
+              "base_channels": 32,
+              "depth": 3,
+              "dropout": 0.1,
+              "lr": 0.0005,
+              "weight_decay": 0.0001,
+              "scheduler": "cosine",
+              "lambda_perceptual": 0.05,
+              "patch_size": 256,
+              "batch_size": 8
+            },
+            {
+              "name": "c02_lr_low",
+              "base_channels": 32,
+              "depth": 3,
+              "dropout": 0.1,
+              "lr": 0.0002,
+              "weight_decay": 0.0001,
+              "scheduler": "cosine",
+              "lambda_perceptual": 0.05,
+              "patch_size": 256,
+              "batch_size": 8
+            },
+            {
+              "name": "c03_lr_high",
+              "base_channels": 32,
+              "depth": 3,
+              "dropout": 0.1,
+              "lr": 0.001,
+              "weight_decay": 0.0001,
+              "scheduler": "cosine",
+              "lambda_perceptual": 0.05,
+              "patch_size": 256,
+              "batch_size": 8
+            },
+            {
+              "name": "c04_dropout_0",
+              "base_channels": 32,
+              "depth": 3,
+              "dropout": 0.0,
+              "lr": 0.0005,
+              "weight_decay": 0.0001,
+              "scheduler": "cosine",
+              "lambda_perceptual": 0.05,
+              "patch_size": 256,
+              "batch_size": 8
+            },
+            {
+              "name": "c05_dropout_02",
+              "base_channels": 32,
+              "depth": 3,
+              "dropout": 0.2,
+              "lr": 0.0005,
+              "weight_decay": 0.0001,
+              "scheduler": "cosine",
+              "lambda_perceptual": 0.05,
+              "patch_size": 256,
+              "batch_size": 8
+            },
+            {
+              "name": "c06_perceptual_low",
+              "base_channels": 32,
+              "depth": 3,
+              "dropout": 0.1,
+              "lr": 0.0005,
+              "weight_decay": 0.0001,
+              "scheduler": "cosine",
+              "lambda_perceptual": 0.01,
+              "patch_size": 256,
+              "batch_size": 8
+            },
+            {
+              "name": "c07_perceptual_high",
+              "base_channels": 32,
+              "depth": 3,
+              "dropout": 0.1,
+              "lr": 0.0005,
+              "weight_decay": 0.0001,
+              "scheduler": "cosine",
+              "lambda_perceptual": 0.1,
+              "patch_size": 256,
+              "batch_size": 8
+            },
+            {
+              "name": "c08_width_24",
+              "base_channels": 24,
+              "depth": 3,
+              "dropout": 0.1,
+              "lr": 0.0005,
+              "weight_decay": 0.0001,
+              "scheduler": "cosine",
+              "lambda_perceptual": 0.05,
+              "patch_size": 256,
+              "batch_size": 8
+            },
+            {
+              "name": "c09_depth_4",
+              "base_channels": 32,
+              "depth": 4,
+              "dropout": 0.1,
+              "lr": 0.0005,
+              "weight_decay": 0.0001,
+              "scheduler": "cosine",
+              "lambda_perceptual": 0.05,
+              "patch_size": 256,
+              "batch_size": 8
+            },
+            {
+              "name": "c10_small_patch_batch",
+              "base_channels": 32,
+              "depth": 3,
+              "dropout": 0.1,
+              "lr": 0.0005,
+              "weight_decay": 1e-05,
+              "scheduler": "plateau",
+              "lambda_perceptual": 0.05,
+              "patch_size": 192,
+              "batch_size": 12
+            }
+          ],
+          "selection_rule": "mean rank across equal-weight mixed PSNR, SSIM, LPIPS on validation; PSNR tie-break",
+          "noise_protocol": "mixed_noise",
+          "noise_strengths": [],
+          "input_columns": [
+            "dark_path"
+          ]
+        },
+        "network": "enhancer",
+        "profile": "gpu_full",
+        "n_candidates": 10,
+        "best_candidate_name": "c04_dropout_0",
+        "best_candidate": {
+          "base_channels": 32,
+          "batch_size": 8,
+          "depth": 3,
+          "dropout": 0.0,
+          "lambda_perceptual": 0.05,
+          "lr": 0.0005,
+          "name": "c04_dropout_0",
+          "patch_size": 256,
+          "scheduler": "cosine",
+          "weight_decay": 0.0001
+        },
+        "best_metrics": {
+          "mean_psnr": 20.528938499174746,
+          "std_psnr": 4.009180450620302,
+          "mean_ssim": 0.7507471681262056,
+          "std_ssim": 0.22327462739854642,
+          "mean_lpips": 0.3416500692255795,
+          "std_lpips": 0.20250103229062397,
+          "mean_rank": 1.0,
+          "n_images": 48
+        },
+        "results_csv": "results/mixed_noise/stage_IV/search_enhancer.csv",
+        "search_tag": null,
+        "selection_rule": "mean rank across equal-weight mixed PSNR, SSIM, LPIPS on validation; PSNR tie-break",
+        "total_train_elapsed_s": 1390.6836405001814,
+        "noise_protocol": "mixed_noise",
+        "noise_strengths": [],
+        "best_metrics_by_noise_strength": {
+          "dark": {
+            "lpips_mean": 0.3416500692255795,
+            "lpips_std": 0.20250103229062397,
+            "n_images": 48,
+            "psnr_mean": 20.528938499174746,
+            "psnr_std": 4.009180450620302,
+            "ssim_mean": 0.7507471681262056,
+            "ssim_std": 0.22327462739854642
+          }
+        },
+        "best_worst_strength": {
+          "worst_psnr": 20.528938499174746,
+          "worst_psnr_strength": "dark",
+          "worst_ssim": 0.7507471681262056,
+          "worst_ssim_strength": "dark",
+          "worst_lpips": 0.3416500692255795,
+          "worst_lpips_strength": "dark"
+        }
+      },
+      "training": {
+        "network": "enhancer",
+        "candidate_name": "c04_dropout_0",
+        "checkpoint_root": "checkpoints\\mixed_noise\\enhancer",
+        "folds": {
+          "0": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 20.274198346815613,
+                "ssim_mean": 0.7540759939986926,
+                "lpips_mean": 0.31026920799213725,
+                "psnr_std": 3.95353227910772,
+                "ssim_std": 0.21194929818163027,
+                "lpips_std": 0.19531181744494494,
+                "n_images": 312
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 20.32849599373178,
+                  "ssim_mean": 0.7865269624851119,
+                  "lpips_mean": 0.34979624626502187,
+                  "psnr_std": 3.6284677852195926,
+                  "ssim_std": 0.09002084597960995,
+                  "lpips_std": 0.09462680343658311,
+                  "n_images": 71
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 17.658665521290285,
+                  "ssim_mean": 0.40500771037993893,
+                  "lpips_mean": 0.6297453420777475,
+                  "psnr_std": 2.658727640281489,
+                  "ssim_std": 0.20578509364065511,
+                  "lpips_std": 0.12456129445709514,
+                  "n_images": 62
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 21.158600035371602,
+                  "ssim_mean": 0.8621107136737035,
+                  "lpips_mean": 0.1839343474855303,
+                  "psnr_std": 4.05223747805005,
+                  "ssim_std": 0.0782606386471784,
+                  "lpips_std": 0.07504826694261123,
+                  "n_images": 179
+                }
+              },
+              "by_noise_strength": {
+                "dark": {
+                  "psnr_mean": 20.274198346815613,
+                  "ssim_mean": 0.7540759939986926,
+                  "lpips_mean": 0.31026920799213725,
+                  "psnr_std": 3.95353227910772,
+                  "ssim_std": 0.21194929818163027,
+                  "lpips_std": 0.19531181744494494,
+                  "n_images": 312
+                }
+              },
+              "worst_strength": {
+                "psnr_strength": "dark",
+                "psnr_mean": 20.274198346815613,
+                "ssim_strength": "dark",
+                "ssim_mean": 0.7540759939986926,
+                "lpips_strength": "dark",
+                "lpips_mean": 0.31026920799213725
+              }
+            },
+            "metrics_csv": "checkpoints\\mixed_noise\\enhancer\\fold_0\\metrics.csv",
+            "metrics_json": "checkpoints\\mixed_noise\\enhancer\\fold_0\\metrics.json",
+            "epochs_run": 23,
+            "elapsed_train_s": 397.04459519975353,
+            "skipped": false
+          },
+          "1": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 20.862835333745497,
+                "ssim_mean": 0.7707134269368954,
+                "lpips_mean": 0.2877071167772206,
+                "psnr_std": 4.1653593900462,
+                "ssim_std": 0.19933192719608847,
+                "lpips_std": 0.19438705620585445,
+                "n_images": 312
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 21.158751291688322,
+                  "ssim_mean": 0.7973737439938954,
+                  "lpips_mean": 0.3256906351872853,
+                  "psnr_std": 3.9921762359725474,
+                  "ssim_std": 0.08662005304373517,
+                  "lpips_std": 0.0971693151206829,
+                  "n_images": 70
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 19.618429350596646,
+                  "ssim_mean": 0.45264464470206717,
+                  "lpips_mean": 0.6064666685510854,
+                  "psnr_std": 2.7133098779350773,
+                  "ssim_std": 0.20408294405017965,
+                  "lpips_std": 0.11865791031430696,
+                  "n_images": 61
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 21.1677781399117,
+                  "ssim_mean": 0.8675972585520033,
+                  "lpips_mean": 0.1655901060208102,
+                  "psnr_std": 4.54026677586815,
+                  "ssim_std": 0.0882916919302007,
+                  "lpips_std": 0.08380812043349983,
+                  "n_images": 181
+                }
+              },
+              "by_noise_strength": {
+                "dark": {
+                  "psnr_mean": 20.862835333745497,
+                  "ssim_mean": 0.7707134269368954,
+                  "lpips_mean": 0.2877071167772206,
+                  "psnr_std": 4.1653593900462,
+                  "ssim_std": 0.19933192719608847,
+                  "lpips_std": 0.19438705620585445,
+                  "n_images": 312
+                }
+              },
+              "worst_strength": {
+                "psnr_strength": "dark",
+                "psnr_mean": 20.862835333745497,
+                "ssim_strength": "dark",
+                "ssim_mean": 0.7707134269368954,
+                "lpips_strength": "dark",
+                "lpips_mean": 0.2877071167772206
+              }
+            },
+            "metrics_csv": "checkpoints\\mixed_noise\\enhancer\\fold_1\\metrics.csv",
+            "metrics_json": "checkpoints\\mixed_noise\\enhancer\\fold_1\\metrics.json",
+            "epochs_run": 31,
+            "elapsed_train_s": 533.4611511003459,
+            "skipped": false
+          },
+          "2": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 21.05086610807268,
+                "ssim_mean": 0.7931028324633073,
+                "lpips_mean": 0.2720357233730073,
+                "psnr_std": 4.420656952947888,
+                "ssim_std": 0.1749752293611957,
+                "lpips_std": 0.17661799344627885,
+                "n_images": 312
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 21.05025880632859,
+                  "ssim_mean": 0.8034954078226204,
+                  "lpips_mean": 0.34257144777171583,
+                  "psnr_std": 3.8929440698409215,
+                  "ssim_std": 0.06752820306306809,
+                  "lpips_std": 0.085014405105396,
+                  "n_images": 83
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 18.824484350063514,
+                  "ssim_mean": 0.4801825392246246,
+                  "lpips_mean": 0.5750016975402832,
+                  "psnr_std": 2.42355622397721,
+                  "ssim_std": 0.19151225768723043,
+                  "lpips_std": 0.12124622737217756,
+                  "n_images": 50
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 21.67304205190071,
+                  "ssim_mean": 0.875691831944375,
+                  "lpips_mean": 0.1547018472084453,
+                  "psnr_std": 4.860334991211786,
+                  "ssim_std": 0.08235684834119475,
+                  "lpips_std": 0.07211440746167762,
+                  "n_images": 179
+                }
+              },
+              "by_noise_strength": {
+                "dark": {
+                  "psnr_mean": 21.05086610807268,
+                  "ssim_mean": 0.7931028324633073,
+                  "lpips_mean": 0.2720357233730073,
+                  "psnr_std": 4.420656952947888,
+                  "ssim_std": 0.1749752293611957,
+                  "lpips_std": 0.17661799344627885,
+                  "n_images": 312
+                }
+              },
+              "worst_strength": {
+                "psnr_strength": "dark",
+                "psnr_mean": 21.05086610807268,
+                "ssim_strength": "dark",
+                "ssim_mean": 0.7931028324633073,
+                "lpips_strength": "dark",
+                "lpips_mean": 0.2720357233730073
+              }
+            },
+            "metrics_csv": "checkpoints\\mixed_noise\\enhancer\\fold_2\\metrics.csv",
+            "metrics_json": "checkpoints\\mixed_noise\\enhancer\\fold_2\\metrics.json",
+            "epochs_run": 40,
+            "elapsed_train_s": 700.911531100166,
+            "skipped": false
+          },
+          "3": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 21.274237769467128,
+                "ssim_mean": 0.7888069925590967,
+                "lpips_mean": 0.2771777528970956,
+                "psnr_std": 4.095676071290045,
+                "ssim_std": 0.19587270108817595,
+                "lpips_std": 0.19097650346280642,
+                "n_images": 312
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 20.857834490051555,
+                  "ssim_mean": 0.8000779151916504,
+                  "lpips_mean": 0.3365504709879557,
+                  "psnr_std": 4.1077379658289805,
+                  "ssim_std": 0.07024288469552381,
+                  "lpips_std": 0.07840209154171737,
+                  "n_images": 75
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 19.74301287977566,
+                  "ssim_mean": 0.43670428737446115,
+                  "lpips_mean": 0.6173874520593219,
+                  "psnr_std": 2.8556151051097123,
+                  "ssim_std": 0.20549709870946897,
+                  "lpips_std": 0.11206630628063521,
+                  "n_images": 54
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 21.896731703890662,
+                  "ssim_mean": 0.8880869208789263,
+                  "lpips_mean": 0.15245492441854516,
+                  "psnr_std": 4.2576048334673375,
+                  "ssim_std": 0.06660442177855379,
+                  "lpips_std": 0.06930103502623704,
+                  "n_images": 183
+                }
+              },
+              "by_noise_strength": {
+                "dark": {
+                  "psnr_mean": 21.274237769467128,
+                  "ssim_mean": 0.7888069925590967,
+                  "lpips_mean": 0.2771777528970956,
+                  "psnr_std": 4.095676071290045,
+                  "ssim_std": 0.19587270108817595,
+                  "lpips_std": 0.19097650346280642,
+                  "n_images": 312
+                }
+              },
+              "worst_strength": {
+                "psnr_strength": "dark",
+                "psnr_mean": 21.274237769467128,
+                "ssim_strength": "dark",
+                "ssim_mean": 0.7888069925590967,
+                "lpips_strength": "dark",
+                "lpips_mean": 0.2771777528970956
+              }
+            },
+            "metrics_csv": "checkpoints\\mixed_noise\\enhancer\\fold_3\\metrics.csv",
+            "metrics_json": "checkpoints\\mixed_noise\\enhancer\\fold_3\\metrics.json",
+            "epochs_run": 40,
+            "elapsed_train_s": 691.1221139002591,
+            "skipped": false
+          },
+          "4": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 21.043943621345843,
+                "ssim_mean": 0.7827928409794902,
+                "lpips_mean": 0.27409986936610037,
+                "psnr_std": 4.0982363002446345,
+                "ssim_std": 0.1993902806299444,
+                "lpips_std": 0.18834638899139783,
+                "n_images": 311
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 20.979080964874527,
+                  "ssim_mean": 0.8051906606046165,
+                  "lpips_mean": 0.33824535768206526,
+                  "psnr_std": 4.398017407767982,
+                  "ssim_std": 0.07566452180619353,
+                  "lpips_std": 0.08767296549286985,
+                  "n_images": 82
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 18.59787773179455,
+                  "ssim_mean": 0.39144083127087237,
+                  "lpips_mean": 0.606592574248127,
+                  "psnr_std": 2.003371911948711,
+                  "ssim_std": 0.16065440973787495,
+                  "lpips_std": 0.12747063610112222,
+                  "n_images": 51
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 21.77466327414227,
+                  "ssim_mean": 0.8846036909001597,
+                  "lpips_mean": 0.14928493683299657,
+                  "psnr_std": 4.127260421508729,
+                  "ssim_std": 0.07036591595131035,
+                  "lpips_std": 0.06807959733284069,
+                  "n_images": 178
+                }
+              },
+              "by_noise_strength": {
+                "dark": {
+                  "psnr_mean": 21.043943621345843,
+                  "ssim_mean": 0.7827928409794902,
+                  "lpips_mean": 0.27409986936610037,
+                  "psnr_std": 4.0982363002446345,
+                  "ssim_std": 0.1993902806299444,
+                  "lpips_std": 0.18834638899139783,
+                  "n_images": 311
+                }
+              },
+              "worst_strength": {
+                "psnr_strength": "dark",
+                "psnr_mean": 21.043943621345843,
+                "ssim_strength": "dark",
+                "ssim_mean": 0.7827928409794902,
+                "lpips_strength": "dark",
+                "lpips_mean": 0.27409986936610037
+              }
+            },
+            "metrics_csv": "checkpoints\\mixed_noise\\enhancer\\fold_4\\metrics.csv",
+            "metrics_json": "checkpoints\\mixed_noise\\enhancer\\fold_4\\metrics.json",
+            "epochs_run": 40,
+            "elapsed_train_s": 684.7317239005351,
+            "skipped": false
+          }
+        },
+        "ensemble_config": "checkpoints\\mixed_noise\\enhancer\\ensemble.json",
+        "validation_oof": {
+          "overall": {
+            "psnr_mean": 20.901124685289318,
+            "ssim_mean": 0.7778952779239994,
+            "lpips_mean": 0.2842644498378249,
+            "psnr_std": 4.163439551433913,
+            "ssim_std": 0.197172520919234,
+            "lpips_std": 0.18977139581392607,
+            "n_images": 1559
+          },
+          "by_dataset_source": {
+            "LOLv1": {
+              "psnr_mean": 20.882492159506537,
+              "ssim_mean": 0.798900716730303,
+              "lpips_mean": 0.33870003350919936,
+              "psnr_std": 4.030768202132937,
+              "ssim_std": 0.07828061339956989,
+              "lpips_std": 0.08888445703401798,
+              "n_images": 381
+            },
+            "LOLv2_Real": {
+              "psnr_mean": 18.875540036111424,
+              "ssim_mean": 0.43264907282247816,
+              "lpips_mean": 0.608143548796074,
+              "psnr_std": 2.6796855729832605,
+              "ssim_std": 0.19772926574372887,
+              "lpips_std": 0.12220222049082179,
+              "n_images": 278
+            },
+            "LOLv2_Synthetic": {
+              "psnr_mean": 21.534693046172308,
+              "ssim_mean": 0.8756456921829118,
+              "lpips_mean": 0.16117739773872825,
+              "psnr_std": 4.388830472630876,
+              "ssim_std": 0.07818550779644631,
+              "lpips_std": 0.07495981806973544,
+              "n_images": 900
+            }
+          },
+          "by_noise_strength": {
+            "dark": {
+              "psnr_mean": 20.901124685289314,
+              "ssim_mean": 0.7778952779239994,
+              "lpips_mean": 0.2842644498378249,
+              "psnr_std": 4.163439551433913,
+              "ssim_std": 0.197172520919234,
+              "lpips_std": 0.18977139581392607,
+              "n_images": 1559
+            }
+          },
+          "worst_strength": {
+            "psnr_strength": "dark",
+            "psnr_mean": 20.901124685289314,
+            "ssim_strength": "dark",
+            "ssim_mean": 0.7778952779239994,
+            "lpips_strength": "dark",
+            "lpips_mean": 0.2842644498378249
+          }
+        },
+        "validation_fold0": {
+          "overall": {
+            "psnr_mean": 20.274198346815613,
+            "ssim_mean": 0.7540759939986926,
+            "lpips_mean": 0.31026920799213725,
+            "psnr_std": 3.95353227910772,
+            "ssim_std": 0.21194929818163027,
+            "lpips_std": 0.19531181744494494,
+            "n_images": 312
+          },
+          "by_dataset_source": {
+            "LOLv1": {
+              "psnr_mean": 20.32849599373178,
+              "ssim_mean": 0.7865269624851119,
+              "lpips_mean": 0.34979624626502187,
+              "psnr_std": 3.6284677852195926,
+              "ssim_std": 0.09002084597960995,
+              "lpips_std": 0.09462680343658311,
+              "n_images": 71
+            },
+            "LOLv2_Real": {
+              "psnr_mean": 17.658665521290285,
+              "ssim_mean": 0.40500771037993893,
+              "lpips_mean": 0.6297453420777475,
+              "psnr_std": 2.658727640281489,
+              "ssim_std": 0.20578509364065511,
+              "lpips_std": 0.12456129445709514,
+              "n_images": 62
+            },
+            "LOLv2_Synthetic": {
+              "psnr_mean": 21.158600035371602,
+              "ssim_mean": 0.8621107136737035,
+              "lpips_mean": 0.1839343474855303,
+              "psnr_std": 4.05223747805005,
+              "ssim_std": 0.0782606386471784,
+              "lpips_std": 0.07504826694261123,
+              "n_images": 179
+            }
+          },
+          "by_noise_strength": {
+            "dark": {
+              "psnr_mean": 20.274198346815613,
+              "ssim_mean": 0.7540759939986926,
+              "lpips_mean": 0.31026920799213725,
+              "psnr_std": 3.95353227910772,
+              "ssim_std": 0.21194929818163027,
+              "lpips_std": 0.19531181744494494,
+              "n_images": 312
+            }
+          },
+          "worst_strength": {
+            "psnr_strength": "dark",
+            "psnr_mean": 20.274198346815613,
+            "ssim_strength": "dark",
+            "ssim_mean": 0.7540759939986926,
+            "lpips_strength": "dark",
+            "lpips_mean": 0.31026920799213725
+          }
+        },
+        "validation_oof_csv": "results\\mixed_noise\\stage_IV\\enhancer_validation_oof.csv",
+        "validation_fold0_csv": "results\\mixed_noise\\stage_IV\\enhancer_validation_fold0.csv",
+        "total_fold_elapsed_s": 3007.2711152010597
+      }
+    },
+    "joint": {
+      "search": {
+        "status": "complete",
+        "search_hash": "06e741f9448308f0",
+        "search_config": {
+          "network": "joint",
+          "profile": "gpu_full",
+          "seed": 912600230,
+          "fold": 0,
+          "search_epochs": 8,
+          "patches_per_epoch": 512,
+          "val_patches": 64,
+          "sample_image_ids": [
+            "LOLv1/train/183.png",
+            "LOLv1/train/215.png",
+            "LOLv1/train/232.png",
+            "LOLv1/train/244.png",
+            "LOLv1/train/450.png",
+            "LOLv1/train/468.png",
+            "LOLv1/train/473.png",
+            "LOLv1/train/522.png",
+            "LOLv1/train/616.png",
+            "LOLv1/train/645.png",
+            "LOLv1/train/84.png",
+            "LOLv1/train/86.png",
+            "LOLv2_Real/train/00214.png",
+            "LOLv2_Real/train/00245.png",
+            "LOLv2_Real/train/00266.png",
+            "LOLv2_Real/train/00341.png",
+            "LOLv2_Real/train/00345.png",
+            "LOLv2_Real/train/00388.png",
+            "LOLv2_Real/train/00425.png",
+            "LOLv2_Real/train/00449.png",
+            "LOLv2_Real/train/00456.png",
+            "LOLv2_Synthetic/train/r006fcc20t.png",
+            "LOLv2_Synthetic/train/r0176fbcat.png",
+            "LOLv2_Synthetic/train/r019eb1cbt.png",
+            "LOLv2_Synthetic/train/r01c95f68t.png",
+            "LOLv2_Synthetic/train/r02513d19t.png",
+            "LOLv2_Synthetic/train/r029afdb0t.png",
+            "LOLv2_Synthetic/train/r04eb0d0ft.png",
+            "LOLv2_Synthetic/train/r057282fet.png",
+            "LOLv2_Synthetic/train/r07c51648t.png",
+            "LOLv2_Synthetic/train/r07e35007t.png",
+            "LOLv2_Synthetic/train/r0a19cb85t.png",
+            "LOLv2_Synthetic/train/r0a42c0f6t.png",
+            "LOLv2_Synthetic/train/r0adac68bt.png",
+            "LOLv2_Synthetic/train/r0b3220e1t.png",
+            "LOLv2_Synthetic/train/r0d61db4ct.png",
+            "LOLv2_Synthetic/train/r0fef53bft.png",
+            "LOLv2_Synthetic/train/r113b7fb4t.png",
+            "LOLv2_Synthetic/train/r12c1798bt.png",
+            "LOLv2_Synthetic/train/r13ae7d1et.png",
+            "LOLv2_Synthetic/train/r18fafe10t.png",
+            "LOLv2_Synthetic/train/r193b12aet.png",
+            "LOLv2_Synthetic/train/r19ba7288t.png",
+            "LOLv2_Synthetic/train/r1a8fe570t.png",
+            "LOLv2_Synthetic/train/r1ad9cd64t.png",
+            "LOLv2_Synthetic/train/r1bc4e4act.png",
+            "LOLv2_Synthetic/train/r1cde4afbt.png",
+            "LOLv2_Synthetic/train/r1ddc0c98t.png"
+          ],
+          "candidates": [
+            {
+              "name": "c01_baseline",
+              "base_channels": 32,
+              "depth": 3,
+              "dropout": 0.1,
+              "lr": 0.0005,
+              "weight_decay": 0.0001,
+              "scheduler": "cosine",
+              "lambda_perceptual": 0.05,
+              "patch_size": 256,
+              "batch_size": 8
+            },
+            {
+              "name": "c02_lr_low",
+              "base_channels": 32,
+              "depth": 3,
+              "dropout": 0.1,
+              "lr": 0.0002,
+              "weight_decay": 0.0001,
+              "scheduler": "cosine",
+              "lambda_perceptual": 0.05,
+              "patch_size": 256,
+              "batch_size": 8
+            },
+            {
+              "name": "c03_lr_high",
+              "base_channels": 32,
+              "depth": 3,
+              "dropout": 0.1,
+              "lr": 0.001,
+              "weight_decay": 0.0001,
+              "scheduler": "cosine",
+              "lambda_perceptual": 0.05,
+              "patch_size": 256,
+              "batch_size": 8
+            },
+            {
+              "name": "c04_dropout_0",
+              "base_channels": 32,
+              "depth": 3,
+              "dropout": 0.0,
+              "lr": 0.0005,
+              "weight_decay": 0.0001,
+              "scheduler": "cosine",
+              "lambda_perceptual": 0.05,
+              "patch_size": 256,
+              "batch_size": 8
+            },
+            {
+              "name": "c05_dropout_02",
+              "base_channels": 32,
+              "depth": 3,
+              "dropout": 0.2,
+              "lr": 0.0005,
+              "weight_decay": 0.0001,
+              "scheduler": "cosine",
+              "lambda_perceptual": 0.05,
+              "patch_size": 256,
+              "batch_size": 8
+            },
+            {
+              "name": "c06_perceptual_low",
+              "base_channels": 32,
+              "depth": 3,
+              "dropout": 0.1,
+              "lr": 0.0005,
+              "weight_decay": 0.0001,
+              "scheduler": "cosine",
+              "lambda_perceptual": 0.01,
+              "patch_size": 256,
+              "batch_size": 8
+            },
+            {
+              "name": "c07_perceptual_high",
+              "base_channels": 32,
+              "depth": 3,
+              "dropout": 0.1,
+              "lr": 0.0005,
+              "weight_decay": 0.0001,
+              "scheduler": "cosine",
+              "lambda_perceptual": 0.1,
+              "patch_size": 256,
+              "batch_size": 8
+            },
+            {
+              "name": "c08_width_24",
+              "base_channels": 24,
+              "depth": 3,
+              "dropout": 0.1,
+              "lr": 0.0005,
+              "weight_decay": 0.0001,
+              "scheduler": "cosine",
+              "lambda_perceptual": 0.05,
+              "patch_size": 256,
+              "batch_size": 8
+            },
+            {
+              "name": "c09_depth_4",
+              "base_channels": 32,
+              "depth": 4,
+              "dropout": 0.1,
+              "lr": 0.0005,
+              "weight_decay": 0.0001,
+              "scheduler": "cosine",
+              "lambda_perceptual": 0.05,
+              "patch_size": 256,
+              "batch_size": 8
+            },
+            {
+              "name": "c10_small_patch_batch",
+              "base_channels": 32,
+              "depth": 3,
+              "dropout": 0.1,
+              "lr": 0.0005,
+              "weight_decay": 1e-05,
+              "scheduler": "plateau",
+              "lambda_perceptual": 0.05,
+              "patch_size": 192,
+              "batch_size": 12
+            }
+          ],
+          "selection_rule": "mean rank across equal-weight mixed PSNR, SSIM, LPIPS on validation; PSNR tie-break",
+          "noise_protocol": "mixed_noise",
+          "noise_strengths": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "input_columns": [
+            "dark_noisy_low_path",
+            "dark_noisy_medium_path",
+            "dark_noisy_high_path"
+          ]
+        },
+        "network": "joint",
+        "profile": "gpu_full",
+        "n_candidates": 10,
+        "best_candidate_name": "c04_dropout_0",
+        "best_candidate": {
+          "base_channels": 32,
+          "batch_size": 8,
+          "depth": 3,
+          "dropout": 0.0,
+          "lambda_perceptual": 0.05,
+          "lr": 0.0005,
+          "name": "c04_dropout_0",
+          "patch_size": 256,
+          "scheduler": "cosine",
+          "weight_decay": 0.0001
+        },
+        "best_metrics": {
+          "mean_psnr": 17.669521957358985,
+          "std_psnr": 2.452491135201174,
+          "mean_ssim": 0.43600348828153485,
+          "std_ssim": 0.0716560657849905,
+          "mean_lpips": 0.6482325887514485,
+          "std_lpips": 0.09755658035161752,
+          "mean_rank": 1.3333333333333333,
+          "n_images": 48
+        },
+        "results_csv": "results/mixed_noise/stage_IV/search_joint.csv",
+        "search_tag": null,
+        "selection_rule": "mean rank across equal-weight mixed PSNR, SSIM, LPIPS on validation; PSNR tie-break",
+        "total_train_elapsed_s": 1709.8604998998344,
+        "noise_protocol": "mixed_noise",
+        "noise_strengths": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "best_metrics_by_noise_strength": {
+          "high": {
+            "lpips_mean": 0.691518809646368,
+            "lpips_std": 0.08375750767198974,
+            "n_images": 48,
+            "psnr_mean": 16.958040730223317,
+            "psnr_std": 2.2354216800843214,
+            "ssim_mean": 0.3290339568629861,
+            "ssim_std": 0.059093613617888174
+          },
+          "low": {
+            "lpips_mean": 0.6072126552462578,
+            "lpips_std": 0.11464260508777141,
+            "n_images": 48,
+            "psnr_mean": 18.21678685036981,
+            "psnr_std": 2.7104468907672747,
+            "ssim_mean": 0.5422589431206385,
+            "ssim_std": 0.09494291561856272
+          },
+          "medium": {
+            "lpips_mean": 0.6459663013617197,
+            "lpips_std": 0.10076576021136886,
+            "n_images": 48,
+            "psnr_mean": 17.833738291483815,
+            "psnr_std": 2.513832136350667,
+            "ssim_mean": 0.43671756486097973,
+            "ssim_std": 0.07537854843617794
+          }
+        },
+        "best_worst_strength": {
+          "worst_psnr": 16.958040730223317,
+          "worst_psnr_strength": "high",
+          "worst_ssim": 0.3290339568629861,
+          "worst_ssim_strength": "high",
+          "worst_lpips": 0.691518809646368,
+          "worst_lpips_strength": "high"
+        }
+      },
+      "training": {
+        "network": "joint",
+        "candidate_name": "c04_dropout_0",
+        "checkpoint_root": "checkpoints\\mixed_noise\\joint",
+        "folds": {
+          "0": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 17.38688829852099,
+                "ssim_mean": 0.4734926826010148,
+                "lpips_mean": 0.6365757238947684,
+                "psnr_std": 2.669317991763415,
+                "ssim_std": 0.0851481132376979,
+                "lpips_std": 0.10615833997126482,
+                "n_images": 312
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 17.70474578526911,
+                  "ssim_mean": 0.4641236473277141,
+                  "lpips_mean": 0.7080769417151599,
+                  "psnr_std": 3.1150904481096813,
+                  "ssim_std": 0.07661320712213582,
+                  "lpips_std": 0.04345568911152185,
+                  "n_images": 71
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 16.386279115190014,
+                  "ssim_mean": 0.4145158952282321,
+                  "lpips_mean": 0.7406259614934203,
+                  "psnr_std": 2.2491430897093205,
+                  "ssim_std": 0.05313475494096683,
+                  "lpips_std": 0.04370940189643691,
+                  "n_images": 62
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 17.6073904650428,
+                  "ssim_mean": 0.49763660618490796,
+                  "lpips_mean": 0.5721751585519514,
+                  "psnr_std": 2.526423030791502,
+                  "ssim_std": 0.08665248132359382,
+                  "lpips_std": 0.09114334399047898,
+                  "n_images": 179
+                }
+              },
+              "by_noise_strength": {
+                "high": {
+                  "psnr_mean": 16.746875346961343,
+                  "ssim_mean": 0.37291047445092446,
+                  "lpips_mean": 0.6841488062189176,
+                  "psnr_std": 2.3957187214765336,
+                  "ssim_std": 0.07565695145661927,
+                  "lpips_std": 0.09352337480262082,
+                  "n_images": 312
+                },
+                "low": {
+                  "psnr_mean": 17.945461022695046,
+                  "ssim_mean": 0.57229817372102,
+                  "lpips_mean": 0.5900206004675382,
+                  "psnr_std": 2.9897518731388235,
+                  "ssim_std": 0.10451252267283022,
+                  "lpips_std": 0.1194556102051238,
+                  "n_images": 312
+                },
+                "medium": {
+                  "psnr_mean": 17.468328525906582,
+                  "ssim_mean": 0.4752693996310998,
+                  "lpips_mean": 0.6355577649978491,
+                  "psnr_std": 2.7217038045984694,
+                  "ssim_std": 0.08969665989925277,
+                  "lpips_std": 0.11067230213387595,
+                  "n_images": 312
+                }
+              },
+              "worst_strength": {
+                "psnr_strength": "high",
+                "psnr_mean": 16.746875346961343,
+                "ssim_strength": "high",
+                "ssim_mean": 0.37291047445092446,
+                "lpips_strength": "high",
+                "lpips_mean": 0.6841488062189176
+              }
+            },
+            "metrics_csv": "checkpoints\\mixed_noise\\joint\\fold_0\\metrics.csv",
+            "metrics_json": "checkpoints\\mixed_noise\\joint\\fold_0\\metrics.json",
+            "epochs_run": 15,
+            "elapsed_train_s": 370.0380411000224,
+            "skipped": false
+          },
+          "1": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 17.617639085008985,
+                "ssim_mean": 0.49902840474477184,
+                "lpips_mean": 0.6196356835241756,
+                "psnr_std": 2.7545807345565874,
+                "ssim_std": 0.09073000841148804,
+                "lpips_std": 0.10183190114810209,
+                "n_images": 312
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 17.490699843704885,
+                  "ssim_mean": 0.49027684458664494,
+                  "lpips_mean": 0.6863861540953318,
+                  "psnr_std": 2.6611339844727526,
+                  "ssim_std": 0.07248486688813881,
+                  "lpips_std": 0.03494182653937342,
+                  "n_images": 70
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 17.024025399503365,
+                  "ssim_mean": 0.46186954092458293,
+                  "lpips_mean": 0.7200856951416515,
+                  "psnr_std": 2.609963083162841,
+                  "ssim_std": 0.09515735687199273,
+                  "lpips_std": 0.053943193488741624,
+                  "n_images": 61
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 17.866789260186497,
+                  "ssim_mean": 0.5149361390215696,
+                  "lpips_mean": 0.5599672655758497,
+                  "psnr_std": 2.803182559078696,
+                  "ssim_std": 0.09142328470677123,
+                  "lpips_std": 0.08796584949133854,
+                  "n_images": 181
+                }
+              },
+              "by_noise_strength": {
+                "high": {
+                  "psnr_mean": 16.927473812216522,
+                  "ssim_mean": 0.3966510987912233,
+                  "lpips_mean": 0.6680580413876436,
+                  "psnr_std": 2.5578855019330056,
+                  "ssim_std": 0.08014395628346124,
+                  "lpips_std": 0.08421947434530741,
+                  "n_images": 312
+                },
+                "low": {
+                  "psnr_mean": 18.21693806700134,
+                  "ssim_mean": 0.5980518236278723,
+                  "lpips_mean": 0.5721649462118362,
+                  "psnr_std": 3.0101727554476434,
+                  "ssim_std": 0.10707479679516893,
+                  "lpips_std": 0.11951832489888436,
+                  "n_images": 312
+                },
+                "medium": {
+                  "psnr_mean": 17.708505375809093,
+                  "ssim_mean": 0.5023822918152198,
+                  "lpips_mean": 0.6186840629730469,
+                  "psnr_std": 2.82868883456811,
+                  "ssim_std": 0.09604113661985479,
+                  "lpips_std": 0.10620666120379818,
+                  "n_images": 312
+                }
+              },
+              "worst_strength": {
+                "psnr_strength": "high",
+                "psnr_mean": 16.927473812216522,
+                "ssim_strength": "high",
+                "ssim_mean": 0.3966510987912233,
+                "lpips_strength": "high",
+                "lpips_mean": 0.6680580413876436
+              }
+            },
+            "metrics_csv": "checkpoints\\mixed_noise\\joint\\fold_1\\metrics.csv",
+            "metrics_json": "checkpoints\\mixed_noise\\joint\\fold_1\\metrics.json",
+            "epochs_run": 29,
+            "elapsed_train_s": 576.2279893001541,
+            "skipped": false
+          },
+          "2": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 17.89871268771282,
+                "ssim_mean": 0.5197983102825208,
+                "lpips_mean": 0.6168276701186203,
+                "psnr_std": 2.8563075592984193,
+                "ssim_std": 0.07926375409183271,
+                "lpips_std": 0.10002299006083243,
+                "n_images": 312
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 17.84774796777299,
+                  "ssim_mean": 0.5278601550672907,
+                  "lpips_mean": 0.6929244901760515,
+                  "psnr_std": 2.4348995997095657,
+                  "ssim_std": 0.06666619591318047,
+                  "lpips_std": 0.04010197682682379,
+                  "n_images": 83
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 16.751203444257616,
+                  "ssim_mean": 0.48525512874126436,
+                  "lpips_mean": 0.7131985092163086,
+                  "psnr_std": 2.1441160558662724,
+                  "ssim_std": 0.06183980141530384,
+                  "lpips_std": 0.04420001750315138,
+                  "n_images": 50
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 18.24287768172269,
+                  "ssim_mean": 0.5257090698351852,
+                  "lpips_mean": 0.5546233236401219,
+                  "psnr_std": 3.11443393581228,
+                  "ssim_std": 0.08615998634644904,
+                  "lpips_std": 0.08365459504537807,
+                  "n_images": 179
+                }
+              },
+              "by_noise_strength": {
+                "high": {
+                  "psnr_mean": 17.19518820014068,
+                  "ssim_mean": 0.41421398945534843,
+                  "lpips_mean": 0.6657853322342421,
+                  "psnr_std": 2.581365270082751,
+                  "ssim_std": 0.06610984876201188,
+                  "lpips_std": 0.0829704994955734,
+                  "n_images": 312
+                },
+                "low": {
+                  "psnr_mean": 18.529832805115184,
+                  "ssim_mean": 0.6197442310169722,
+                  "lpips_mean": 0.567860648370324,
+                  "psnr_std": 3.1974623734933916,
+                  "ssim_std": 0.10014420386584595,
+                  "lpips_std": 0.1190977842006976,
+                  "n_images": 312
+                },
+                "medium": {
+                  "psnr_mean": 17.971117057882594,
+                  "ssim_mean": 0.5254367103752418,
+                  "lpips_mean": 0.6168370297512947,
+                  "psnr_std": 2.943466803099035,
+                  "ssim_std": 0.08435308967677052,
+                  "lpips_std": 0.10279063306288407,
+                  "n_images": 312
+                }
+              },
+              "worst_strength": {
+                "psnr_strength": "high",
+                "psnr_mean": 17.19518820014068,
+                "ssim_strength": "high",
+                "ssim_mean": 0.41421398945534843,
+                "lpips_strength": "high",
+                "lpips_mean": 0.6657853322342421
+              }
+            },
+            "metrics_csv": "checkpoints\\mixed_noise\\joint\\fold_2\\metrics.csv",
+            "metrics_json": "checkpoints\\mixed_noise\\joint\\fold_2\\metrics.json",
+            "epochs_run": 40,
+            "elapsed_train_s": 787.1692070998251,
+            "skipped": false
+          },
+          "3": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 18.111004072373095,
+                "ssim_mean": 0.5228544192659295,
+                "lpips_mean": 0.622746746079662,
+                "psnr_std": 2.7561002512720583,
+                "ssim_std": 0.08257423103488447,
+                "lpips_std": 0.09700834222970955,
+                "n_images": 312
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 17.81692402928599,
+                  "ssim_mean": 0.5104424215687645,
+                  "lpips_mean": 0.6889697006013659,
+                  "psnr_std": 3.184547215858411,
+                  "ssim_std": 0.0733912998699725,
+                  "lpips_std": 0.032932022639911344,
+                  "n_images": 75
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 17.451628128058807,
+                  "ssim_mean": 0.49439293569252807,
+                  "lpips_mean": 0.7003230588671602,
+                  "psnr_std": 2.4532441988972216,
+                  "ssim_std": 0.06314611135890608,
+                  "lpips_std": 0.0381727780040152,
+                  "n_images": 54
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 18.426098630976945,
+                  "ssim_mean": 0.5363397741306891,
+                  "lpips_mean": 0.5727148199613412,
+                  "psnr_std": 2.5991295711114684,
+                  "ssim_std": 0.08807299011053614,
+                  "lpips_std": 0.09535998644443701,
+                  "n_images": 183
+                }
+              },
+              "by_noise_strength": {
+                "high": {
+                  "psnr_mean": 17.440877172531888,
+                  "ssim_mean": 0.42286565503439844,
+                  "lpips_mean": 0.671424680413344,
+                  "psnr_std": 2.5588563266746522,
+                  "ssim_std": 0.07036519334685949,
+                  "lpips_std": 0.07970825618959401,
+                  "n_images": 312
+                },
+                "low": {
+                  "psnr_mean": 18.73430710963623,
+                  "ssim_mean": 0.6198445150676446,
+                  "lpips_mean": 0.5729850343882273,
+                  "psnr_std": 3.032062659717773,
+                  "ssim_std": 0.10243584014562981,
+                  "lpips_std": 0.11570703489033118,
+                  "n_images": 312
+                },
+                "medium": {
+                  "psnr_mean": 18.157827934951158,
+                  "ssim_mean": 0.5258530876957453,
+                  "lpips_mean": 0.6238305234374144,
+                  "psnr_std": 2.8107813894672304,
+                  "ssim_std": 0.0869078861913989,
+                  "lpips_std": 0.09971685888133927,
+                  "n_images": 312
+                }
+              },
+              "worst_strength": {
+                "psnr_strength": "high",
+                "psnr_mean": 17.440877172531888,
+                "ssim_strength": "high",
+                "ssim_mean": 0.42286565503439844,
+                "lpips_strength": "high",
+                "lpips_mean": 0.671424680413344
+              }
+            },
+            "metrics_csv": "checkpoints\\mixed_noise\\joint\\fold_3\\metrics.csv",
+            "metrics_json": "checkpoints\\mixed_noise\\joint\\fold_3\\metrics.json",
+            "epochs_run": 40,
+            "elapsed_train_s": 806.8397873999784,
+            "skipped": false
+          },
+          "4": {
+            "metrics": {
+              "overall": {
+                "psnr_mean": 18.15358952854459,
+                "ssim_mean": 0.5155916965435811,
+                "lpips_mean": 0.6158238125511815,
+                "psnr_std": 2.6082199728188815,
+                "ssim_std": 0.078384683907764,
+                "lpips_std": 0.09545593660455091,
+                "n_images": 311
+              },
+              "by_dataset_source": {
+                "LOLv1": {
+                  "psnr_mean": 18.213723757576116,
+                  "ssim_mean": 0.5328161946035982,
+                  "lpips_mean": 0.6825433688435129,
+                  "psnr_std": 2.836284621609625,
+                  "ssim_std": 0.08124804112831668,
+                  "lpips_std": 0.04158950098221253,
+                  "n_images": 82
+                },
+                "LOLv2_Real": {
+                  "psnr_mean": 17.149831871066578,
+                  "ssim_mean": 0.469135550502079,
+                  "lpips_mean": 0.7066887663859948,
+                  "psnr_std": 2.2580023783097354,
+                  "ssim_std": 0.06222232625063067,
+                  "lpips_std": 0.05070646114992067,
+                  "n_images": 51
+                },
+                "LOLv2_Synthetic": {
+                  "psnr_mean": 18.413480729391743,
+                  "ssim_mean": 0.520967284224453,
+                  "lpips_mean": 0.559053496475077,
+                  "psnr_std": 2.522142313801803,
+                  "ssim_std": 0.07616290470341401,
+                  "lpips_std": 0.08214286775609952,
+                  "n_images": 178
+                }
+              },
+              "by_noise_strength": {
+                "high": {
+                  "psnr_mean": 17.474819752830758,
+                  "ssim_mean": 0.41127228348776457,
+                  "lpips_mean": 0.6661407695514213,
+                  "psnr_std": 2.3746790138063796,
+                  "ssim_std": 0.07142141898158898,
+                  "lpips_std": 0.07876527735435221,
+                  "n_images": 311
+                },
+                "low": {
+                  "psnr_mean": 18.755895685590495,
+                  "ssim_mean": 0.6163189856760755,
+                  "lpips_mean": 0.5643434941385337,
+                  "psnr_std": 2.917030534773504,
+                  "ssim_std": 0.0979774278433232,
+                  "lpips_std": 0.11325840303086016,
+                  "n_images": 311
+                },
+                "medium": {
+                  "psnr_mean": 18.230053147212516,
+                  "ssim_mean": 0.5191838204669033,
+                  "lpips_mean": 0.6169871739635897,
+                  "psnr_std": 2.6669611985257915,
+                  "ssim_std": 0.08248670007307038,
+                  "lpips_std": 0.09895684919829083,
+                  "n_images": 311
+                }
+              },
+              "worst_strength": {
+                "psnr_strength": "high",
+                "psnr_mean": 17.474819752830758,
+                "ssim_strength": "high",
+                "ssim_mean": 0.41127228348776457,
+                "lpips_strength": "high",
+                "lpips_mean": 0.6661407695514213
+              }
+            },
+            "metrics_csv": "checkpoints\\mixed_noise\\joint\\fold_4\\metrics.csv",
+            "metrics_json": "checkpoints\\mixed_noise\\joint\\fold_4\\metrics.json",
+            "epochs_run": 36,
+            "elapsed_train_s": 704.0738597998861,
+            "skipped": false
+          }
+        },
+        "ensemble_config": "checkpoints\\mixed_noise\\joint\\ensemble.json",
+        "validation_oof": {
+          "overall": {
+            "psnr_mean": 17.833361460029202,
+            "ssim_mean": 0.5061470484259497,
+            "lpips_mean": 0.6223260953636895,
+            "psnr_std": 2.745985382797005,
+            "ssim_std": 0.08532593293798206,
+            "lpips_std": 0.10045134419734807,
+            "n_images": 1559
+          },
+          "by_dataset_source": {
+            "LOLv1": {
+              "psnr_mean": 17.82819861274619,
+              "ssim_mean": 0.5067156444280062,
+              "lpips_mean": 0.6915341473053344,
+              "psnr_std": 2.860860523899506,
+              "ssim_std": 0.07837605264554272,
+              "lpips_std": 0.03984088630989341,
+              "n_images": 381
+            },
+            "LOLv2_Real": {
+              "psnr_mean": 16.938864644114883,
+              "ssim_mean": 0.46316516381516454,
+              "lpips_mean": 0.7171314199336712,
+              "psnr_std": 2.3852425174250036,
+              "ssim_std": 0.07484020100370235,
+              "lpips_std": 0.04871728287765464,
+              "n_images": 278
+            },
+            "LOLv2_Synthetic": {
+              "psnr_mean": 18.11184719296143,
+              "ssim_mean": 0.519182969364855,
+              "lpips_mean": 0.5637437086745545,
+              "psnr_std": 2.7413184659883028,
+              "ssim_std": 0.08683423748675768,
+              "lpips_std": 0.08853253211232286,
+              "n_images": 900
+            }
+          },
+          "by_noise_strength": {
+            "high": {
+              "psnr_mean": 17.156843025700898,
+              "ssim_mean": 0.4035777678621205,
+              "lpips_mean": 0.6711147143872905,
+              "psnr_std": 2.511505390833948,
+              "ssim_std": 0.07497214807945206,
+              "lpips_std": 0.08428083134942035,
+              "n_images": 1559
+            },
+            "low": {
+              "psnr_mean": 18.436282057476816,
+              "ssim_mean": 0.6052444467585082,
+              "lpips_mean": 0.573480801963898,
+              "psnr_std": 3.0468635674967257,
+              "ssim_std": 0.1041117100839356,
+              "lpips_std": 0.11776912155744611,
+              "n_images": 1559
+            },
+            "medium": {
+              "psnr_mean": 17.90695929690989,
+              "ssim_mean": 0.5096189306572204,
+              "lpips_mean": 0.6223827697398802,
+              "psnr_std": 2.8103995590701416,
+              "ssim_std": 0.09009248692870404,
+              "lpips_std": 0.1040023566956468,
+              "n_images": 1559
+            }
+          },
+          "worst_strength": {
+            "psnr_strength": "high",
+            "psnr_mean": 17.156843025700898,
+            "ssim_strength": "high",
+            "ssim_mean": 0.4035777678621205,
+            "lpips_strength": "high",
+            "lpips_mean": 0.6711147143872905
+          }
+        },
+        "validation_fold0": {
+          "overall": {
+            "psnr_mean": 17.38688829852099,
+            "ssim_mean": 0.4734926826010148,
+            "lpips_mean": 0.6365757238947684,
+            "psnr_std": 2.669317991763415,
+            "ssim_std": 0.0851481132376979,
+            "lpips_std": 0.10615833997126482,
+            "n_images": 312
+          },
+          "by_dataset_source": {
+            "LOLv1": {
+              "psnr_mean": 17.70474578526911,
+              "ssim_mean": 0.4641236473277141,
+              "lpips_mean": 0.7080769417151599,
+              "psnr_std": 3.1150904481096813,
+              "ssim_std": 0.07661320712213582,
+              "lpips_std": 0.04345568911152185,
+              "n_images": 71
+            },
+            "LOLv2_Real": {
+              "psnr_mean": 16.386279115190014,
+              "ssim_mean": 0.4145158952282321,
+              "lpips_mean": 0.7406259614934203,
+              "psnr_std": 2.2491430897093205,
+              "ssim_std": 0.05313475494096683,
+              "lpips_std": 0.04370940189643691,
+              "n_images": 62
+            },
+            "LOLv2_Synthetic": {
+              "psnr_mean": 17.6073904650428,
+              "ssim_mean": 0.49763660618490796,
+              "lpips_mean": 0.5721751585519514,
+              "psnr_std": 2.526423030791502,
+              "ssim_std": 0.08665248132359382,
+              "lpips_std": 0.09114334399047898,
+              "n_images": 179
+            }
+          },
+          "by_noise_strength": {
+            "high": {
+              "psnr_mean": 16.746875346961343,
+              "ssim_mean": 0.37291047445092446,
+              "lpips_mean": 0.6841488062189176,
+              "psnr_std": 2.3957187214765336,
+              "ssim_std": 0.07565695145661927,
+              "lpips_std": 0.09352337480262082,
+              "n_images": 312
+            },
+            "low": {
+              "psnr_mean": 17.945461022695046,
+              "ssim_mean": 0.57229817372102,
+              "lpips_mean": 0.5900206004675382,
+              "psnr_std": 2.9897518731388235,
+              "ssim_std": 0.10451252267283022,
+              "lpips_std": 0.1194556102051238,
+              "n_images": 312
+            },
+            "medium": {
+              "psnr_mean": 17.468328525906582,
+              "ssim_mean": 0.4752693996310998,
+              "lpips_mean": 0.6355577649978491,
+              "psnr_std": 2.7217038045984694,
+              "ssim_std": 0.08969665989925277,
+              "lpips_std": 0.11067230213387595,
+              "n_images": 312
+            }
+          },
+          "worst_strength": {
+            "psnr_strength": "high",
+            "psnr_mean": 16.746875346961343,
+            "ssim_strength": "high",
+            "ssim_mean": 0.37291047445092446,
+            "lpips_strength": "high",
+            "lpips_mean": 0.6841488062189176
+          }
+        },
+        "validation_oof_csv": "results\\mixed_noise\\stage_IV\\joint_validation_oof.csv",
+        "validation_fold0_csv": "results\\mixed_noise\\stage_IV\\joint_validation_fold0.csv",
+        "total_fold_elapsed_s": 3244.348884699866
+      }
+    }
+  },
+  "training_time": {
+    "total_seconds": 16407.098046001745,
+    "runs": {
+      "denoiser/search/fold_0": 1739.8543266003253,
+      "denoiser/final/fold_0": 868.2174204002367,
+      "denoiser/final/fold_1": 784.271338400431,
+      "denoiser/final/fold_2": 1114.609013100271,
+      "denoiser/final/fold_3": 1227.8549692997476,
+      "denoiser/final/fold_4": 1320.126837899792,
+      "enhancer/search/fold_0": 1390.6836405001814,
+      "enhancer/final/fold_0": 397.04459519975353,
+      "enhancer/final/fold_1": 533.4611511003459,
+      "enhancer/final/fold_2": 700.911531100166,
+      "enhancer/final/fold_3": 691.1221139002591,
+      "enhancer/final/fold_4": 684.7317239005351,
+      "joint/search/fold_0": 1709.8604998998344,
+      "joint/final/fold_0": 370.0380411000224,
+      "joint/final/fold_1": 576.2279893001541,
+      "joint/final/fold_2": 787.1692070998251,
+      "joint/final/fold_3": 806.8397873999784,
+      "joint/final/fold_4": 704.0738597998861
+    }
+  },
+  "noise_protocol": "mixed_noise"
+}

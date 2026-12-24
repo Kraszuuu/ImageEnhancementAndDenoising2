@@ -1,0 +1,1962 @@
+{
+  "status": "complete",
+  "protocol": "mixed_noise",
+  "noise_strengths": [
+    "low",
+    "medium",
+    "high"
+  ],
+  "config_hash": "55670fed7d41d5ca",
+  "config": {
+    "seed": 912600230,
+    "profile": "gpu_full",
+    "tuning_max_images": 48,
+    "fold": 0,
+    "num_folds": 5,
+    "protocol": "mixed_noise",
+    "noise_strengths": [
+      "low",
+      "medium",
+      "high"
+    ],
+    "ranking_version": "mixed_equal_weight_with_worst_strength_diagnostics_v1",
+    "enhancement_grids": {
+      "gamma": [
+        {
+          "gamma": 0.2
+        },
+        {
+          "gamma": 0.25
+        },
+        {
+          "gamma": 0.3
+        },
+        {
+          "gamma": 0.33
+        },
+        {
+          "gamma": 0.35
+        },
+        {
+          "gamma": 0.37
+        },
+        {
+          "gamma": 0.4
+        },
+        {
+          "gamma": 0.45
+        },
+        {
+          "gamma": 0.5
+        },
+        {
+          "gamma": 0.65
+        },
+        {
+          "gamma": 0.8
+        },
+        {
+          "gamma": 1.0
+        }
+      ],
+      "histeq": [
+        {}
+      ],
+      "clahe": [
+        {
+          "clip_limit": 1.0,
+          "tile_grid_size": 4
+        },
+        {
+          "clip_limit": 2.0,
+          "tile_grid_size": 4
+        },
+        {
+          "clip_limit": 2.0,
+          "tile_grid_size": 8
+        },
+        {
+          "clip_limit": 4.0,
+          "tile_grid_size": 8
+        },
+        {
+          "clip_limit": 2.0,
+          "tile_grid_size": 16
+        },
+        {
+          "clip_limit": 4.0,
+          "tile_grid_size": 16
+        },
+        {
+          "clip_limit": 6.0,
+          "tile_grid_size": 8
+        },
+        {
+          "clip_limit": 6.0,
+          "tile_grid_size": 16
+        },
+        {
+          "clip_limit": 8.0,
+          "tile_grid_size": 8
+        },
+        {
+          "clip_limit": 8.0,
+          "tile_grid_size": 16
+        },
+        {
+          "clip_limit": 5.0,
+          "tile_grid_size": 8
+        },
+        {
+          "clip_limit": 7.0,
+          "tile_grid_size": 8
+        }
+      ],
+      "retinex": [
+        {
+          "sigmas": [
+            15.0,
+            80.0,
+            250.0
+          ],
+          "gain": 1.0,
+          "offset": 0.0
+        },
+        {
+          "sigmas": [
+            15.0,
+            80.0,
+            250.0
+          ],
+          "gain": 1.1,
+          "offset": 0.05
+        },
+        {
+          "sigmas": [
+            10.0,
+            50.0,
+            150.0
+          ],
+          "gain": 1.0,
+          "offset": 0.0
+        },
+        {
+          "sigmas": [
+            30.0,
+            120.0,
+            300.0
+          ],
+          "gain": 1.0,
+          "offset": 0.0
+        },
+        {
+          "sigmas": [
+            50.0,
+            200.0,
+            500.0
+          ],
+          "gain": 1.0,
+          "offset": 0.0
+        },
+        {
+          "sigmas": [
+            30.0,
+            150.0,
+            400.0
+          ],
+          "gain": 1.0,
+          "offset": 0.0
+        },
+        {
+          "sigmas": [
+            20.0,
+            100.0,
+            300.0
+          ],
+          "gain": 1.0,
+          "offset": 0.0
+        },
+        {
+          "sigmas": [
+            40.0,
+            150.0,
+            350.0
+          ],
+          "gain": 1.0,
+          "offset": 0.0
+        },
+        {
+          "sigmas": [
+            30.0,
+            120.0,
+            300.0
+          ],
+          "gain": 0.9,
+          "offset": 0.0
+        },
+        {
+          "sigmas": [
+            30.0,
+            120.0,
+            300.0
+          ],
+          "gain": 1.05,
+          "offset": 0.0
+        },
+        {
+          "sigmas": [
+            30.0,
+            120.0,
+            300.0
+          ],
+          "gain": 1.0,
+          "offset": -0.05
+        },
+        {
+          "sigmas": [
+            30.0,
+            120.0,
+            300.0
+          ],
+          "gain": 1.0,
+          "offset": 0.03
+        },
+        {
+          "sigmas": [
+            15.0,
+            80.0,
+            250.0
+          ],
+          "gain": 0.9,
+          "offset": 0.0
+        },
+        {
+          "sigmas": [
+            15.0,
+            80.0,
+            250.0
+          ],
+          "gain": 1.0,
+          "offset": -0.05
+        },
+        {
+          "sigmas": [
+            30.0,
+            120.0,
+            300.0
+          ],
+          "gain": 0.9,
+          "offset": -0.05
+        },
+        {
+          "sigmas": [
+            30.0,
+            120.0,
+            300.0
+          ],
+          "gain": 0.95,
+          "offset": -0.02
+        }
+      ],
+      "lime": [
+        {
+          "gamma": 0.4,
+          "radius": 10,
+          "eps": 0.001
+        },
+        {
+          "gamma": 0.4,
+          "radius": 20,
+          "eps": 0.001
+        },
+        {
+          "gamma": 0.6,
+          "radius": 10,
+          "eps": 0.001
+        },
+        {
+          "gamma": 0.6,
+          "radius": 20,
+          "eps": 0.001
+        },
+        {
+          "gamma": 0.5,
+          "radius": 20,
+          "eps": 0.001
+        },
+        {
+          "gamma": 0.7,
+          "radius": 20,
+          "eps": 0.001
+        },
+        {
+          "gamma": 0.8,
+          "radius": 20,
+          "eps": 0.001
+        },
+        {
+          "gamma": 0.9,
+          "radius": 20,
+          "eps": 0.001
+        },
+        {
+          "gamma": 1.0,
+          "radius": 20,
+          "eps": 0.001
+        },
+        {
+          "gamma": 0.6,
+          "radius": 30,
+          "eps": 0.001
+        },
+        {
+          "gamma": 0.6,
+          "radius": 50,
+          "eps": 0.001
+        },
+        {
+          "gamma": 0.6,
+          "radius": 20,
+          "eps": 0.0001
+        },
+        {
+          "gamma": 0.6,
+          "radius": 20,
+          "eps": 0.01
+        },
+        {
+          "gamma": 0.7,
+          "radius": 30,
+          "eps": 0.001
+        },
+        {
+          "gamma": 0.8,
+          "radius": 50,
+          "eps": 0.001
+        },
+        {
+          "gamma": 0.55,
+          "radius": 50,
+          "eps": 0.001
+        },
+        {
+          "gamma": 0.65,
+          "radius": 50,
+          "eps": 0.001
+        },
+        {
+          "gamma": 0.6,
+          "radius": 75,
+          "eps": 0.001
+        },
+        {
+          "gamma": 0.6,
+          "radius": 100,
+          "eps": 0.001
+        },
+        {
+          "gamma": 0.6,
+          "radius": 150,
+          "eps": 0.001
+        }
+      ],
+      "msrcr": [
+        {
+          "sigmas": [
+            15.0,
+            80.0,
+            250.0
+          ],
+          "alpha": 125.0,
+          "beta": 46.0,
+          "gain": 1.0,
+          "offset": 0.0
+        },
+        {
+          "sigmas": [
+            15.0,
+            80.0,
+            250.0
+          ],
+          "alpha": 125.0,
+          "beta": 25.0,
+          "gain": 1.0,
+          "offset": 0.0
+        },
+        {
+          "sigmas": [
+            10.0,
+            50.0,
+            150.0
+          ],
+          "alpha": 125.0,
+          "beta": 46.0,
+          "gain": 1.0,
+          "offset": 0.0
+        },
+        {
+          "sigmas": [
+            15.0,
+            80.0,
+            250.0
+          ],
+          "alpha": 125.0,
+          "beta": 46.0,
+          "gain": 1.1,
+          "offset": 0.05
+        },
+        {
+          "sigmas": [
+            30.0,
+            120.0,
+            300.0
+          ],
+          "alpha": 125.0,
+          "beta": 46.0,
+          "gain": 1.1,
+          "offset": 0.05
+        },
+        {
+          "sigmas": [
+            50.0,
+            200.0,
+            500.0
+          ],
+          "alpha": 125.0,
+          "beta": 46.0,
+          "gain": 1.1,
+          "offset": 0.05
+        },
+        {
+          "sigmas": [
+            30.0,
+            150.0,
+            400.0
+          ],
+          "alpha": 125.0,
+          "beta": 46.0,
+          "gain": 1.1,
+          "offset": 0.05
+        },
+        {
+          "sigmas": [
+            15.0,
+            80.0,
+            250.0
+          ],
+          "alpha": 125.0,
+          "beta": 46.0,
+          "gain": 1.2,
+          "offset": 0.1
+        },
+        {
+          "sigmas": [
+            15.0,
+            80.0,
+            250.0
+          ],
+          "alpha": 125.0,
+          "beta": 46.0,
+          "gain": 1.3,
+          "offset": 0.15
+        },
+        {
+          "sigmas": [
+            15.0,
+            80.0,
+            250.0
+          ],
+          "alpha": 50.0,
+          "beta": 46.0,
+          "gain": 1.1,
+          "offset": 0.05
+        },
+        {
+          "sigmas": [
+            15.0,
+            80.0,
+            250.0
+          ],
+          "alpha": 200.0,
+          "beta": 46.0,
+          "gain": 1.1,
+          "offset": 0.05
+        },
+        {
+          "sigmas": [
+            30.0,
+            120.0,
+            300.0
+          ],
+          "alpha": 125.0,
+          "beta": 46.0,
+          "gain": 1.0,
+          "offset": 0.0
+        },
+        {
+          "sigmas": [
+            15.0,
+            80.0,
+            250.0
+          ],
+          "alpha": 125.0,
+          "beta": 46.0,
+          "gain": 1.4,
+          "offset": 0.2
+        },
+        {
+          "sigmas": [
+            15.0,
+            80.0,
+            250.0
+          ],
+          "alpha": 125.0,
+          "beta": 46.0,
+          "gain": 1.5,
+          "offset": 0.25
+        },
+        {
+          "sigmas": [
+            15.0,
+            80.0,
+            250.0
+          ],
+          "alpha": 125.0,
+          "beta": 46.0,
+          "gain": 1.3,
+          "offset": 0.1
+        }
+      ]
+    },
+    "denoising_grids": {
+      "gaussian": [
+        {
+          "sigma": 0.5,
+          "kernel_size": 0
+        },
+        {
+          "sigma": 0.75,
+          "kernel_size": 0
+        },
+        {
+          "sigma": 0.85,
+          "kernel_size": 0
+        },
+        {
+          "sigma": 0.9,
+          "kernel_size": 0
+        },
+        {
+          "sigma": 0.95,
+          "kernel_size": 0
+        },
+        {
+          "sigma": 1.0,
+          "kernel_size": 0
+        },
+        {
+          "sigma": 1.05,
+          "kernel_size": 0
+        },
+        {
+          "sigma": 1.1,
+          "kernel_size": 0
+        },
+        {
+          "sigma": 1.15,
+          "kernel_size": 0
+        },
+        {
+          "sigma": 1.18,
+          "kernel_size": 0
+        },
+        {
+          "sigma": 1.2,
+          "kernel_size": 0
+        },
+        {
+          "sigma": 1.22,
+          "kernel_size": 0
+        },
+        {
+          "sigma": 1.25,
+          "kernel_size": 0
+        },
+        {
+          "sigma": 1.3,
+          "kernel_size": 0
+        },
+        {
+          "sigma": 1.4,
+          "kernel_size": 0
+        },
+        {
+          "sigma": 1.5,
+          "kernel_size": 0
+        }
+      ],
+      "median": [
+        {
+          "kernel_size": 3
+        },
+        {
+          "kernel_size": 5
+        },
+        {
+          "kernel_size": 7
+        },
+        {
+          "kernel_size": 9
+        },
+        {
+          "kernel_size": 11
+        }
+      ],
+      "bilateral": [
+        {
+          "d": 5,
+          "sigma_color": 0.05,
+          "sigma_space": 3.0
+        },
+        {
+          "d": 7,
+          "sigma_color": 0.08,
+          "sigma_space": 5.0
+        },
+        {
+          "d": 9,
+          "sigma_color": 0.12,
+          "sigma_space": 7.0
+        },
+        {
+          "d": 5,
+          "sigma_color": 0.12,
+          "sigma_space": 5.0
+        },
+        {
+          "d": 7,
+          "sigma_color": 0.05,
+          "sigma_space": 7.0
+        },
+        {
+          "d": 9,
+          "sigma_color": 0.12,
+          "sigma_space": 9.0
+        },
+        {
+          "d": 9,
+          "sigma_color": 0.15,
+          "sigma_space": 7.0
+        },
+        {
+          "d": 11,
+          "sigma_color": 0.12,
+          "sigma_space": 7.0
+        },
+        {
+          "d": 11,
+          "sigma_color": 0.15,
+          "sigma_space": 9.0
+        },
+        {
+          "d": 13,
+          "sigma_color": 0.12,
+          "sigma_space": 7.0
+        },
+        {
+          "d": 9,
+          "sigma_color": 0.18,
+          "sigma_space": 10.0
+        },
+        {
+          "d": 11,
+          "sigma_color": 0.18,
+          "sigma_space": 10.0
+        },
+        {
+          "d": 7,
+          "sigma_color": 0.15,
+          "sigma_space": 7.0
+        },
+        {
+          "d": 13,
+          "sigma_color": 0.15,
+          "sigma_space": 10.0
+        },
+        {
+          "d": 11,
+          "sigma_color": 0.2,
+          "sigma_space": 12.0
+        },
+        {
+          "d": 11,
+          "sigma_color": 0.2,
+          "sigma_space": 15.0
+        },
+        {
+          "d": 13,
+          "sigma_color": 0.2,
+          "sigma_space": 12.0
+        },
+        {
+          "d": 13,
+          "sigma_color": 0.2,
+          "sigma_space": 15.0
+        },
+        {
+          "d": 15,
+          "sigma_color": 0.2,
+          "sigma_space": 15.0
+        },
+        {
+          "d": 11,
+          "sigma_color": 0.25,
+          "sigma_space": 15.0
+        },
+        {
+          "d": 9,
+          "sigma_color": 0.2,
+          "sigma_space": 12.0
+        }
+      ],
+      "nlm": [
+        {
+          "h": 8.0,
+          "h_color": 8.0,
+          "template_window_size": 7,
+          "search_window_size": 21
+        },
+        {
+          "h": 12.0,
+          "h_color": 12.0,
+          "template_window_size": 7,
+          "search_window_size": 21
+        },
+        {
+          "h": 14.0,
+          "h_color": 14.0,
+          "template_window_size": 7,
+          "search_window_size": 21
+        },
+        {
+          "h": 16.0,
+          "h_color": 16.0,
+          "template_window_size": 7,
+          "search_window_size": 21
+        },
+        {
+          "h": 20.0,
+          "h_color": 20.0,
+          "template_window_size": 7,
+          "search_window_size": 21
+        },
+        {
+          "h": 10.0,
+          "h_color": 15.0,
+          "template_window_size": 7,
+          "search_window_size": 21
+        },
+        {
+          "h": 15.0,
+          "h_color": 10.0,
+          "template_window_size": 7,
+          "search_window_size": 21
+        },
+        {
+          "h": 24.0,
+          "h_color": 24.0,
+          "template_window_size": 7,
+          "search_window_size": 21
+        },
+        {
+          "h": 28.0,
+          "h_color": 28.0,
+          "template_window_size": 7,
+          "search_window_size": 21
+        },
+        {
+          "h": 32.0,
+          "h_color": 32.0,
+          "template_window_size": 7,
+          "search_window_size": 21
+        },
+        {
+          "h": 3.0,
+          "h_color": 3.0,
+          "template_window_size": 7,
+          "search_window_size": 21
+        },
+        {
+          "h": 5.0,
+          "h_color": 5.0,
+          "template_window_size": 7,
+          "search_window_size": 21
+        },
+        {
+          "h": 7.0,
+          "h_color": 7.0,
+          "template_window_size": 7,
+          "search_window_size": 21
+        },
+        {
+          "h": 10.0,
+          "h_color": 10.0,
+          "template_window_size": 7,
+          "search_window_size": 21
+        }
+      ],
+      "bm3d": [
+        {
+          "sigma": 0.06,
+          "profile": "np"
+        },
+        {
+          "sigma": 0.08,
+          "profile": "np"
+        },
+        {
+          "sigma": 0.09,
+          "profile": "np"
+        },
+        {
+          "sigma": 0.095,
+          "profile": "np"
+        },
+        {
+          "sigma": 0.1,
+          "profile": "np"
+        },
+        {
+          "sigma": 0.105,
+          "profile": "np"
+        },
+        {
+          "sigma": 0.11,
+          "profile": "np"
+        },
+        {
+          "sigma": 0.12,
+          "profile": "np"
+        },
+        {
+          "sigma": 0.15,
+          "profile": "np"
+        }
+      ]
+    },
+    "refinement": "bounded_local_perturbation_around_best_coarse_candidate",
+    "sample_image_ids": [
+      "LOLv1/train/183.png",
+      "LOLv1/train/215.png",
+      "LOLv1/train/232.png",
+      "LOLv1/train/244.png",
+      "LOLv1/train/450.png",
+      "LOLv1/train/468.png",
+      "LOLv1/train/473.png",
+      "LOLv1/train/522.png",
+      "LOLv1/train/616.png",
+      "LOLv1/train/645.png",
+      "LOLv1/train/84.png",
+      "LOLv1/train/86.png",
+      "LOLv2_Real/train/00214.png",
+      "LOLv2_Real/train/00245.png",
+      "LOLv2_Real/train/00266.png",
+      "LOLv2_Real/train/00341.png",
+      "LOLv2_Real/train/00345.png",
+      "LOLv2_Real/train/00388.png",
+      "LOLv2_Real/train/00425.png",
+      "LOLv2_Real/train/00449.png",
+      "LOLv2_Real/train/00456.png",
+      "LOLv2_Synthetic/train/r006fcc20t.png",
+      "LOLv2_Synthetic/train/r0176fbcat.png",
+      "LOLv2_Synthetic/train/r019eb1cbt.png",
+      "LOLv2_Synthetic/train/r01c95f68t.png",
+      "LOLv2_Synthetic/train/r02513d19t.png",
+      "LOLv2_Synthetic/train/r029afdb0t.png",
+      "LOLv2_Synthetic/train/r04eb0d0ft.png",
+      "LOLv2_Synthetic/train/r057282fet.png",
+      "LOLv2_Synthetic/train/r07c51648t.png",
+      "LOLv2_Synthetic/train/r07e35007t.png",
+      "LOLv2_Synthetic/train/r0a19cb85t.png",
+      "LOLv2_Synthetic/train/r0a42c0f6t.png",
+      "LOLv2_Synthetic/train/r0adac68bt.png",
+      "LOLv2_Synthetic/train/r0b3220e1t.png",
+      "LOLv2_Synthetic/train/r0d61db4ct.png",
+      "LOLv2_Synthetic/train/r0fef53bft.png",
+      "LOLv2_Synthetic/train/r113b7fb4t.png",
+      "LOLv2_Synthetic/train/r12c1798bt.png",
+      "LOLv2_Synthetic/train/r13ae7d1et.png",
+      "LOLv2_Synthetic/train/r18fafe10t.png",
+      "LOLv2_Synthetic/train/r193b12aet.png",
+      "LOLv2_Synthetic/train/r19ba7288t.png",
+      "LOLv2_Synthetic/train/r1a8fe570t.png",
+      "LOLv2_Synthetic/train/r1ad9cd64t.png",
+      "LOLv2_Synthetic/train/r1bc4e4act.png",
+      "LOLv2_Synthetic/train/r1cde4afbt.png",
+      "LOLv2_Synthetic/train/r1ddc0c98t.png"
+    ],
+    "selection_rule": "within-family mean rank across equal-weight mixed PSNR, SSIM, LPIPS; PSNR tie-break; worst-strength metrics reported as secondary diagnostics"
+  },
+  "tuning_sample_count": 48,
+  "tuning_sample_ids": [
+    "LOLv1/train/183.png",
+    "LOLv1/train/215.png",
+    "LOLv1/train/232.png",
+    "LOLv1/train/244.png",
+    "LOLv1/train/450.png",
+    "LOLv1/train/468.png",
+    "LOLv1/train/473.png",
+    "LOLv1/train/522.png",
+    "LOLv1/train/616.png",
+    "LOLv1/train/645.png",
+    "LOLv1/train/84.png",
+    "LOLv1/train/86.png",
+    "LOLv2_Real/train/00214.png",
+    "LOLv2_Real/train/00245.png",
+    "LOLv2_Real/train/00266.png",
+    "LOLv2_Real/train/00341.png",
+    "LOLv2_Real/train/00345.png",
+    "LOLv2_Real/train/00388.png",
+    "LOLv2_Real/train/00425.png",
+    "LOLv2_Real/train/00449.png",
+    "LOLv2_Real/train/00456.png",
+    "LOLv2_Synthetic/train/r006fcc20t.png",
+    "LOLv2_Synthetic/train/r0176fbcat.png",
+    "LOLv2_Synthetic/train/r019eb1cbt.png",
+    "LOLv2_Synthetic/train/r01c95f68t.png",
+    "LOLv2_Synthetic/train/r02513d19t.png",
+    "LOLv2_Synthetic/train/r029afdb0t.png",
+    "LOLv2_Synthetic/train/r04eb0d0ft.png",
+    "LOLv2_Synthetic/train/r057282fet.png",
+    "LOLv2_Synthetic/train/r07c51648t.png",
+    "LOLv2_Synthetic/train/r07e35007t.png",
+    "LOLv2_Synthetic/train/r0a19cb85t.png",
+    "LOLv2_Synthetic/train/r0a42c0f6t.png",
+    "LOLv2_Synthetic/train/r0adac68bt.png",
+    "LOLv2_Synthetic/train/r0b3220e1t.png",
+    "LOLv2_Synthetic/train/r0d61db4ct.png",
+    "LOLv2_Synthetic/train/r0fef53bft.png",
+    "LOLv2_Synthetic/train/r113b7fb4t.png",
+    "LOLv2_Synthetic/train/r12c1798bt.png",
+    "LOLv2_Synthetic/train/r13ae7d1et.png",
+    "LOLv2_Synthetic/train/r18fafe10t.png",
+    "LOLv2_Synthetic/train/r193b12aet.png",
+    "LOLv2_Synthetic/train/r19ba7288t.png",
+    "LOLv2_Synthetic/train/r1a8fe570t.png",
+    "LOLv2_Synthetic/train/r1ad9cd64t.png",
+    "LOLv2_Synthetic/train/r1bc4e4act.png",
+    "LOLv2_Synthetic/train/r1cde4afbt.png",
+    "LOLv2_Synthetic/train/r1ddc0c98t.png"
+  ],
+  "selected_enhancement": [
+    {
+      "family": "lime",
+      "condition": "dark",
+      "params": {
+        "eps": 0.001,
+        "gamma": 0.65,
+        "radius": 50
+      },
+      "psnr_mean": 16.534833435121808,
+      "ssim_mean": 0.63399976453123,
+      "lpips_mean": 0.3176350655655066,
+      "worst_psnr": 16.534833435121808,
+      "worst_psnr_strength": "dark",
+      "worst_ssim": 0.63399976453123,
+      "worst_ssim_strength": "dark",
+      "worst_lpips": 0.3176350655655066,
+      "worst_lpips_strength": "dark",
+      "within_family_rank_psnr": 4.0,
+      "within_family_rank_ssim": 1.0,
+      "within_family_rank_lpips": 16.0,
+      "within_family_mean_rank": 7.0,
+      "params_path": "params\\mixed\\lime\\dark.json",
+      "global_rank_psnr": 1.0,
+      "global_rank_ssim": 2.0,
+      "global_rank_lpips": 1.0,
+      "global_mean_rank": 1.3333333333333333,
+      "is_selected": true,
+      "rank_scope": "among_family_winners"
+    },
+    {
+      "family": "gamma",
+      "condition": "dark",
+      "params": {
+        "gamma": 0.35
+      },
+      "psnr_mean": 16.409543788358267,
+      "ssim_mean": 0.6558198841909567,
+      "lpips_mean": 0.3324275934137404,
+      "worst_psnr": 16.409543788358267,
+      "worst_psnr_strength": "dark",
+      "worst_ssim": 0.6558198841909567,
+      "worst_ssim_strength": "dark",
+      "worst_lpips": 0.3324275934137404,
+      "worst_lpips_strength": "dark",
+      "within_family_rank_psnr": 4.0,
+      "within_family_rank_ssim": 1.0,
+      "within_family_rank_lpips": 7.0,
+      "within_family_mean_rank": 4.0,
+      "params_path": "params\\mixed\\gamma\\dark.json",
+      "global_rank_psnr": 2.0,
+      "global_rank_ssim": 1.0,
+      "global_rank_lpips": 2.0,
+      "global_mean_rank": 1.6666666666666667,
+      "is_selected": false,
+      "rank_scope": "among_family_winners"
+    },
+    {
+      "family": "histeq",
+      "condition": "dark",
+      "params": {},
+      "psnr_mean": 15.70033496617775,
+      "ssim_mean": 0.579340094467625,
+      "lpips_mean": 0.4355445010587573,
+      "worst_psnr": 15.70033496617775,
+      "worst_psnr_strength": "dark",
+      "worst_ssim": 0.579340094467625,
+      "worst_ssim_strength": "dark",
+      "worst_lpips": 0.4355445010587573,
+      "worst_lpips_strength": "dark",
+      "within_family_rank_psnr": 1.0,
+      "within_family_rank_ssim": 1.0,
+      "within_family_rank_lpips": 1.0,
+      "within_family_mean_rank": 1.0,
+      "params_path": "params\\mixed\\histeq\\dark.json",
+      "global_rank_psnr": 3.0,
+      "global_rank_ssim": 3.0,
+      "global_rank_lpips": 3.0,
+      "global_mean_rank": 3.0,
+      "is_selected": false,
+      "rank_scope": "among_family_winners"
+    },
+    {
+      "family": "clahe",
+      "condition": "dark",
+      "params": {
+        "clip_limit": 6.0,
+        "tile_grid_size": 8
+      },
+      "psnr_mean": 12.940276927928188,
+      "ssim_mean": 0.5209998838448276,
+      "lpips_mean": 0.4426406724378466,
+      "worst_psnr": 12.940276927928188,
+      "worst_psnr_strength": "dark",
+      "worst_ssim": 0.5209998838448276,
+      "worst_ssim_strength": "dark",
+      "worst_lpips": 0.4426406724378466,
+      "worst_lpips_strength": "dark",
+      "within_family_rank_psnr": 4.0,
+      "within_family_rank_ssim": 1.0,
+      "within_family_rank_lpips": 9.0,
+      "within_family_mean_rank": 4.666666666666667,
+      "params_path": "params\\mixed\\clahe\\dark.json",
+      "global_rank_psnr": 4.0,
+      "global_rank_ssim": 4.0,
+      "global_rank_lpips": 4.0,
+      "global_mean_rank": 4.0,
+      "is_selected": false,
+      "rank_scope": "among_family_winners"
+    },
+    {
+      "family": "retinex",
+      "condition": "dark",
+      "params": {
+        "gain": 0.9,
+        "offset": -0.07,
+        "sigmas": [
+          30.0,
+          120.0,
+          300.0
+        ]
+      },
+      "psnr_mean": 11.448552352816277,
+      "ssim_mean": 0.5147440062137321,
+      "lpips_mean": 0.4979567512248953,
+      "worst_psnr": 11.448552352816277,
+      "worst_psnr_strength": "dark",
+      "worst_ssim": 0.5147440062137321,
+      "worst_ssim_strength": "dark",
+      "worst_lpips": 0.4979567512248953,
+      "worst_lpips_strength": "dark",
+      "within_family_rank_psnr": 2.0,
+      "within_family_rank_ssim": 1.0,
+      "within_family_rank_lpips": 3.0,
+      "within_family_mean_rank": 2.0,
+      "params_path": "params\\mixed\\retinex\\dark.json",
+      "global_rank_psnr": 5.0,
+      "global_rank_ssim": 5.0,
+      "global_rank_lpips": 5.0,
+      "global_mean_rank": 5.0,
+      "is_selected": false,
+      "rank_scope": "among_family_winners"
+    },
+    {
+      "family": "msrcr",
+      "condition": "dark",
+      "params": {
+        "alpha": 125.0,
+        "beta": 46.0,
+        "gain": 1.55,
+        "offset": 0.25,
+        "sigmas": [
+          15.0,
+          80.0,
+          250.0
+        ]
+      },
+      "psnr_mean": 11.123942047112736,
+      "ssim_mean": 0.4415612541876423,
+      "lpips_mean": 0.603998509546121,
+      "worst_psnr": 11.123942047112736,
+      "worst_psnr_strength": "dark",
+      "worst_ssim": 0.4415612541876423,
+      "worst_ssim_strength": "dark",
+      "worst_lpips": 0.603998509546121,
+      "worst_lpips_strength": "dark",
+      "within_family_rank_psnr": 2.0,
+      "within_family_rank_ssim": 1.0,
+      "within_family_rank_lpips": 1.0,
+      "within_family_mean_rank": 1.3333333333333333,
+      "params_path": "params\\mixed\\msrcr\\dark.json",
+      "global_rank_psnr": 6.0,
+      "global_rank_ssim": 6.0,
+      "global_rank_lpips": 6.0,
+      "global_mean_rank": 6.0,
+      "is_selected": false,
+      "rank_scope": "among_family_winners"
+    }
+  ],
+  "selected_denoising": [
+    {
+      "family": "bm3d",
+      "condition": "noisy_only_mixed",
+      "params": {
+        "profile": "np",
+        "sigma": 0.15
+      },
+      "psnr_mean": 28.402604783083834,
+      "ssim_mean": 0.8218984864652157,
+      "lpips_mean": 0.3518955806891123,
+      "worst_psnr": 24.709371674277534,
+      "worst_psnr_strength": "high",
+      "worst_ssim": 0.7406978805859884,
+      "worst_ssim_strength": "high",
+      "worst_lpips": 0.3976746102174123,
+      "worst_lpips_strength": "high",
+      "within_family_rank_psnr": 1.0,
+      "within_family_rank_ssim": 2.0,
+      "within_family_rank_lpips": 1.0,
+      "within_family_mean_rank": 1.3333333333333333,
+      "params_path": "params\\mixed\\bm3d\\noisy_only_mixed.json",
+      "global_rank_psnr": 1.0,
+      "global_rank_ssim": 1.0,
+      "global_rank_lpips": 1.0,
+      "global_mean_rank": 1.0,
+      "is_selected": true,
+      "rank_scope": "among_family_winners"
+    },
+    {
+      "family": "bilateral",
+      "condition": "noisy_only_mixed",
+      "params": {
+        "d": 11,
+        "sigma_color": 0.275,
+        "sigma_space": 15.0
+      },
+      "psnr_mean": 26.136302380759826,
+      "ssim_mean": 0.6311787644194232,
+      "lpips_mean": 0.43697458153797525,
+      "worst_psnr": 19.396433393306836,
+      "worst_psnr_strength": "high",
+      "worst_ssim": 0.33217810342709225,
+      "worst_ssim_strength": "high",
+      "worst_lpips": 0.5973576828837395,
+      "worst_lpips_strength": "high",
+      "within_family_rank_psnr": 1.0,
+      "within_family_rank_ssim": 1.0,
+      "within_family_rank_lpips": 1.0,
+      "within_family_mean_rank": 1.0,
+      "params_path": "params\\mixed\\bilateral\\noisy_only_mixed.json",
+      "global_rank_psnr": 2.0,
+      "global_rank_ssim": 4.0,
+      "global_rank_lpips": 2.0,
+      "global_mean_rank": 2.6666666666666665,
+      "is_selected": false,
+      "rank_scope": "among_family_winners"
+    },
+    {
+      "family": "gaussian",
+      "condition": "noisy_only_mixed",
+      "params": {
+        "kernel_size": 0,
+        "sigma": 0.97
+      },
+      "psnr_mean": 26.070301800529464,
+      "ssim_mean": 0.6551606301218271,
+      "lpips_mean": 0.4527209192100498,
+      "worst_psnr": 22.71404619953961,
+      "worst_psnr_strength": "high",
+      "worst_ssim": 0.49524606950581074,
+      "worst_ssim_strength": "high",
+      "worst_lpips": 0.5624973401427269,
+      "worst_lpips_strength": "high",
+      "within_family_rank_psnr": 1.0,
+      "within_family_rank_ssim": 13.0,
+      "within_family_rank_lpips": 1.0,
+      "within_family_mean_rank": 5.0,
+      "params_path": "params\\mixed\\gaussian\\noisy_only_mixed.json",
+      "global_rank_psnr": 3.0,
+      "global_rank_ssim": 3.0,
+      "global_rank_lpips": 3.0,
+      "global_mean_rank": 3.0,
+      "is_selected": false,
+      "rank_scope": "among_family_winners"
+    },
+    {
+      "family": "nlm",
+      "condition": "noisy_only_mixed",
+      "params": {
+        "h": 28.0,
+        "h_color": 25.2,
+        "search_window_size": 21,
+        "template_window_size": 7
+      },
+      "psnr_mean": 24.132458409384466,
+      "ssim_mean": 0.6732505483345853,
+      "lpips_mean": 0.48169464866320294,
+      "worst_psnr": 21.41271594064354,
+      "worst_psnr_strength": "high",
+      "worst_ssim": 0.5862594892581304,
+      "worst_ssim_strength": "high",
+      "worst_lpips": 0.541172464688619,
+      "worst_lpips_strength": "high",
+      "within_family_rank_psnr": 3.0,
+      "within_family_rank_ssim": 5.0,
+      "within_family_rank_lpips": 1.0,
+      "within_family_mean_rank": 3.0,
+      "params_path": "params\\mixed\\nlm\\noisy_only_mixed.json",
+      "global_rank_psnr": 5.0,
+      "global_rank_ssim": 2.0,
+      "global_rank_lpips": 4.0,
+      "global_mean_rank": 3.6666666666666665,
+      "is_selected": false,
+      "rank_scope": "among_family_winners"
+    },
+    {
+      "family": "median",
+      "condition": "noisy_only_mixed",
+      "params": {
+        "kernel_size": 7
+      },
+      "psnr_mean": 24.590334286991,
+      "ssim_mean": 0.6220135353505611,
+      "lpips_mean": 0.5206737801846532,
+      "worst_psnr": 22.28161498613732,
+      "worst_psnr_strength": "high",
+      "worst_ssim": 0.5034414821614822,
+      "worst_ssim_strength": "high",
+      "worst_lpips": 0.6245313820739588,
+      "worst_lpips_strength": "high",
+      "within_family_rank_psnr": 2.0,
+      "within_family_rank_ssim": 1.0,
+      "within_family_rank_lpips": 3.0,
+      "within_family_mean_rank": 2.0,
+      "params_path": "params\\mixed\\median\\noisy_only_mixed.json",
+      "global_rank_psnr": 4.0,
+      "global_rank_ssim": 5.0,
+      "global_rank_lpips": 5.0,
+      "global_mean_rank": 4.666666666666667,
+      "is_selected": false,
+      "rank_scope": "among_family_winners"
+    }
+  ],
+  "selected_enhancement_dark_noisy": [
+    {
+      "family": "gamma",
+      "condition": "dark_noisy_mixed",
+      "params": {
+        "gamma": 0.525
+      },
+      "psnr_mean": 11.51097674784621,
+      "ssim_mean": 0.1471650650491938,
+      "lpips_mean": 0.715980309372147,
+      "worst_psnr": 10.330360353533813,
+      "worst_psnr_strength": "high",
+      "worst_ssim": 0.07757925723368923,
+      "worst_ssim_strength": "high",
+      "worst_lpips": 0.769888254503409,
+      "worst_lpips_strength": "high",
+      "within_family_rank_psnr": 3.0,
+      "within_family_rank_ssim": 1.0,
+      "within_family_rank_lpips": 4.0,
+      "within_family_mean_rank": 2.6666666666666665,
+      "params_path": "params\\mixed\\gamma\\dark_noisy_mixed.json",
+      "global_rank_psnr": 2.0,
+      "global_rank_ssim": 3.0,
+      "global_rank_lpips": 1.0,
+      "global_mean_rank": 2.0,
+      "is_selected": true,
+      "rank_scope": "among_family_winners"
+    },
+    {
+      "family": "clahe",
+      "condition": "dark_noisy_mixed",
+      "params": {
+        "clip_limit": 2.0,
+        "tile_grid_size": 4
+      },
+      "psnr_mean": 11.446388788306905,
+      "ssim_mean": 0.1531807190040126,
+      "lpips_mean": 0.73764031028582,
+      "worst_psnr": 10.651710026433404,
+      "worst_psnr_strength": "high",
+      "worst_ssim": 0.0924992733246957,
+      "worst_ssim_strength": "high",
+      "worst_lpips": 0.7852933692435423,
+      "worst_lpips_strength": "high",
+      "within_family_rank_psnr": 3.0,
+      "within_family_rank_ssim": 3.0,
+      "within_family_rank_lpips": 3.0,
+      "within_family_mean_rank": 3.0,
+      "params_path": "params\\mixed\\clahe\\dark_noisy_mixed.json",
+      "global_rank_psnr": 3.0,
+      "global_rank_ssim": 2.0,
+      "global_rank_lpips": 3.0,
+      "global_mean_rank": 2.6666666666666665,
+      "is_selected": false,
+      "rank_scope": "among_family_winners"
+    },
+    {
+      "family": "histeq",
+      "condition": "dark_noisy_mixed",
+      "params": {},
+      "psnr_mean": 11.534990890394107,
+      "ssim_mean": 0.13781273196218535,
+      "lpips_mean": 0.7714337549275823,
+      "worst_psnr": 10.429514827837272,
+      "worst_psnr_strength": "high",
+      "worst_ssim": 0.08047180281331141,
+      "worst_ssim_strength": "high",
+      "worst_lpips": 0.809620118389527,
+      "worst_lpips_strength": "high",
+      "within_family_rank_psnr": 1.0,
+      "within_family_rank_ssim": 1.0,
+      "within_family_rank_lpips": 1.0,
+      "within_family_mean_rank": 1.0,
+      "params_path": "params\\mixed\\histeq\\dark_noisy_mixed.json",
+      "global_rank_psnr": 1.0,
+      "global_rank_ssim": 4.0,
+      "global_rank_lpips": 4.0,
+      "global_mean_rank": 3.0,
+      "is_selected": false,
+      "rank_scope": "among_family_winners"
+    },
+    {
+      "family": "lime",
+      "condition": "dark_noisy_mixed",
+      "params": {
+        "eps": 0.001,
+        "gamma": 0.5,
+        "radius": 22
+      },
+      "psnr_mean": 11.113104663971681,
+      "ssim_mean": 0.11955320879739399,
+      "lpips_mean": 0.7231536366873318,
+      "worst_psnr": 9.955604392022739,
+      "worst_psnr_strength": "high",
+      "worst_ssim": 0.06494828563882038,
+      "worst_ssim_strength": "high",
+      "worst_lpips": 0.7744773142039776,
+      "worst_lpips_strength": "high",
+      "within_family_rank_psnr": 1.0,
+      "within_family_rank_ssim": 4.0,
+      "within_family_rank_lpips": 4.0,
+      "within_family_mean_rank": 3.0,
+      "params_path": "params\\mixed\\lime\\dark_noisy_mixed.json",
+      "global_rank_psnr": 4.0,
+      "global_rank_ssim": 5.0,
+      "global_rank_lpips": 2.0,
+      "global_mean_rank": 3.6666666666666665,
+      "is_selected": false,
+      "rank_scope": "among_family_winners"
+    },
+    {
+      "family": "retinex",
+      "condition": "dark_noisy_mixed",
+      "params": {
+        "gain": 0.85,
+        "offset": -0.05,
+        "sigmas": [
+          30.0,
+          120.0,
+          300.0
+        ]
+      },
+      "psnr_mean": 9.478578337113722,
+      "ssim_mean": 0.15327664575630073,
+      "lpips_mean": 0.7971220157212682,
+      "worst_psnr": 8.827666065247904,
+      "worst_psnr_strength": "high",
+      "worst_ssim": 0.09357588940959734,
+      "worst_ssim_strength": "high",
+      "worst_lpips": 0.8288300819694996,
+      "worst_lpips_strength": "high",
+      "within_family_rank_psnr": 1.0,
+      "within_family_rank_ssim": 1.0,
+      "within_family_rank_lpips": 1.0,
+      "within_family_mean_rank": 1.0,
+      "params_path": "params\\mixed\\retinex\\dark_noisy_mixed.json",
+      "global_rank_psnr": 5.0,
+      "global_rank_ssim": 1.0,
+      "global_rank_lpips": 5.0,
+      "global_mean_rank": 3.6666666666666665,
+      "is_selected": false,
+      "rank_scope": "among_family_winners"
+    },
+    {
+      "family": "msrcr",
+      "condition": "dark_noisy_mixed",
+      "params": {
+        "alpha": 125.0,
+        "beta": 46.0,
+        "gain": 1.5,
+        "offset": 0.27,
+        "sigmas": [
+          15.0,
+          80.0,
+          250.0
+        ]
+      },
+      "psnr_mean": 7.860995463730501,
+      "ssim_mean": 0.07569653310353412,
+      "lpips_mean": 0.8503718202312788,
+      "worst_psnr": 7.599690794001759,
+      "worst_psnr_strength": "high",
+      "worst_ssim": 0.03991564122892063,
+      "worst_ssim_strength": "high",
+      "worst_lpips": 0.8670026659965515,
+      "worst_lpips_strength": "high",
+      "within_family_rank_psnr": 1.0,
+      "within_family_rank_ssim": 1.0,
+      "within_family_rank_lpips": 5.0,
+      "within_family_mean_rank": 2.3333333333333335,
+      "params_path": "params\\mixed\\msrcr\\dark_noisy_mixed.json",
+      "global_rank_psnr": 6.0,
+      "global_rank_ssim": 6.0,
+      "global_rank_lpips": 6.0,
+      "global_mean_rank": 6.0,
+      "is_selected": false,
+      "rank_scope": "among_family_winners"
+    }
+  ],
+  "selected_by_task": {
+    "enhancement_dark": [
+      {
+        "family": "lime",
+        "condition": "dark",
+        "params": {
+          "eps": 0.001,
+          "gamma": 0.65,
+          "radius": 50
+        },
+        "psnr_mean": 16.534833435121808,
+        "ssim_mean": 0.63399976453123,
+        "lpips_mean": 0.3176350655655066,
+        "worst_psnr": 16.534833435121808,
+        "worst_psnr_strength": "dark",
+        "worst_ssim": 0.63399976453123,
+        "worst_ssim_strength": "dark",
+        "worst_lpips": 0.3176350655655066,
+        "worst_lpips_strength": "dark",
+        "within_family_rank_psnr": 4.0,
+        "within_family_rank_ssim": 1.0,
+        "within_family_rank_lpips": 16.0,
+        "within_family_mean_rank": 7.0,
+        "params_path": "params\\mixed\\lime\\dark.json",
+        "global_rank_psnr": 1.0,
+        "global_rank_ssim": 2.0,
+        "global_rank_lpips": 1.0,
+        "global_mean_rank": 1.3333333333333333,
+        "is_selected": true,
+        "rank_scope": "among_family_winners"
+      },
+      {
+        "family": "gamma",
+        "condition": "dark",
+        "params": {
+          "gamma": 0.35
+        },
+        "psnr_mean": 16.409543788358267,
+        "ssim_mean": 0.6558198841909567,
+        "lpips_mean": 0.3324275934137404,
+        "worst_psnr": 16.409543788358267,
+        "worst_psnr_strength": "dark",
+        "worst_ssim": 0.6558198841909567,
+        "worst_ssim_strength": "dark",
+        "worst_lpips": 0.3324275934137404,
+        "worst_lpips_strength": "dark",
+        "within_family_rank_psnr": 4.0,
+        "within_family_rank_ssim": 1.0,
+        "within_family_rank_lpips": 7.0,
+        "within_family_mean_rank": 4.0,
+        "params_path": "params\\mixed\\gamma\\dark.json",
+        "global_rank_psnr": 2.0,
+        "global_rank_ssim": 1.0,
+        "global_rank_lpips": 2.0,
+        "global_mean_rank": 1.6666666666666667,
+        "is_selected": false,
+        "rank_scope": "among_family_winners"
+      },
+      {
+        "family": "histeq",
+        "condition": "dark",
+        "params": {},
+        "psnr_mean": 15.70033496617775,
+        "ssim_mean": 0.579340094467625,
+        "lpips_mean": 0.4355445010587573,
+        "worst_psnr": 15.70033496617775,
+        "worst_psnr_strength": "dark",
+        "worst_ssim": 0.579340094467625,
+        "worst_ssim_strength": "dark",
+        "worst_lpips": 0.4355445010587573,
+        "worst_lpips_strength": "dark",
+        "within_family_rank_psnr": 1.0,
+        "within_family_rank_ssim": 1.0,
+        "within_family_rank_lpips": 1.0,
+        "within_family_mean_rank": 1.0,
+        "params_path": "params\\mixed\\histeq\\dark.json",
+        "global_rank_psnr": 3.0,
+        "global_rank_ssim": 3.0,
+        "global_rank_lpips": 3.0,
+        "global_mean_rank": 3.0,
+        "is_selected": false,
+        "rank_scope": "among_family_winners"
+      },
+      {
+        "family": "clahe",
+        "condition": "dark",
+        "params": {
+          "clip_limit": 6.0,
+          "tile_grid_size": 8
+        },
+        "psnr_mean": 12.940276927928188,
+        "ssim_mean": 0.5209998838448276,
+        "lpips_mean": 0.4426406724378466,
+        "worst_psnr": 12.940276927928188,
+        "worst_psnr_strength": "dark",
+        "worst_ssim": 0.5209998838448276,
+        "worst_ssim_strength": "dark",
+        "worst_lpips": 0.4426406724378466,
+        "worst_lpips_strength": "dark",
+        "within_family_rank_psnr": 4.0,
+        "within_family_rank_ssim": 1.0,
+        "within_family_rank_lpips": 9.0,
+        "within_family_mean_rank": 4.666666666666667,
+        "params_path": "params\\mixed\\clahe\\dark.json",
+        "global_rank_psnr": 4.0,
+        "global_rank_ssim": 4.0,
+        "global_rank_lpips": 4.0,
+        "global_mean_rank": 4.0,
+        "is_selected": false,
+        "rank_scope": "among_family_winners"
+      },
+      {
+        "family": "retinex",
+        "condition": "dark",
+        "params": {
+          "gain": 0.9,
+          "offset": -0.07,
+          "sigmas": [
+            30.0,
+            120.0,
+            300.0
+          ]
+        },
+        "psnr_mean": 11.448552352816277,
+        "ssim_mean": 0.5147440062137321,
+        "lpips_mean": 0.4979567512248953,
+        "worst_psnr": 11.448552352816277,
+        "worst_psnr_strength": "dark",
+        "worst_ssim": 0.5147440062137321,
+        "worst_ssim_strength": "dark",
+        "worst_lpips": 0.4979567512248953,
+        "worst_lpips_strength": "dark",
+        "within_family_rank_psnr": 2.0,
+        "within_family_rank_ssim": 1.0,
+        "within_family_rank_lpips": 3.0,
+        "within_family_mean_rank": 2.0,
+        "params_path": "params\\mixed\\retinex\\dark.json",
+        "global_rank_psnr": 5.0,
+        "global_rank_ssim": 5.0,
+        "global_rank_lpips": 5.0,
+        "global_mean_rank": 5.0,
+        "is_selected": false,
+        "rank_scope": "among_family_winners"
+      },
+      {
+        "family": "msrcr",
+        "condition": "dark",
+        "params": {
+          "alpha": 125.0,
+          "beta": 46.0,
+          "gain": 1.55,
+          "offset": 0.25,
+          "sigmas": [
+            15.0,
+            80.0,
+            250.0
+          ]
+        },
+        "psnr_mean": 11.123942047112736,
+        "ssim_mean": 0.4415612541876423,
+        "lpips_mean": 0.603998509546121,
+        "worst_psnr": 11.123942047112736,
+        "worst_psnr_strength": "dark",
+        "worst_ssim": 0.4415612541876423,
+        "worst_ssim_strength": "dark",
+        "worst_lpips": 0.603998509546121,
+        "worst_lpips_strength": "dark",
+        "within_family_rank_psnr": 2.0,
+        "within_family_rank_ssim": 1.0,
+        "within_family_rank_lpips": 1.0,
+        "within_family_mean_rank": 1.3333333333333333,
+        "params_path": "params\\mixed\\msrcr\\dark.json",
+        "global_rank_psnr": 6.0,
+        "global_rank_ssim": 6.0,
+        "global_rank_lpips": 6.0,
+        "global_mean_rank": 6.0,
+        "is_selected": false,
+        "rank_scope": "among_family_winners"
+      }
+    ],
+    "denoising_mixed": [
+      {
+        "family": "bm3d",
+        "condition": "noisy_only_mixed",
+        "params": {
+          "profile": "np",
+          "sigma": 0.15
+        },
+        "psnr_mean": 28.402604783083834,
+        "ssim_mean": 0.8218984864652157,
+        "lpips_mean": 0.3518955806891123,
+        "worst_psnr": 24.709371674277534,
+        "worst_psnr_strength": "high",
+        "worst_ssim": 0.7406978805859884,
+        "worst_ssim_strength": "high",
+        "worst_lpips": 0.3976746102174123,
+        "worst_lpips_strength": "high",
+        "within_family_rank_psnr": 1.0,
+        "within_family_rank_ssim": 2.0,
+        "within_family_rank_lpips": 1.0,
+        "within_family_mean_rank": 1.3333333333333333,
+        "params_path": "params\\mixed\\bm3d\\noisy_only_mixed.json",
+        "global_rank_psnr": 1.0,
+        "global_rank_ssim": 1.0,
+        "global_rank_lpips": 1.0,
+        "global_mean_rank": 1.0,
+        "is_selected": true,
+        "rank_scope": "among_family_winners"
+      },
+      {
+        "family": "bilateral",
+        "condition": "noisy_only_mixed",
+        "params": {
+          "d": 11,
+          "sigma_color": 0.275,
+          "sigma_space": 15.0
+        },
+        "psnr_mean": 26.136302380759826,
+        "ssim_mean": 0.6311787644194232,
+        "lpips_mean": 0.43697458153797525,
+        "worst_psnr": 19.396433393306836,
+        "worst_psnr_strength": "high",
+        "worst_ssim": 0.33217810342709225,
+        "worst_ssim_strength": "high",
+        "worst_lpips": 0.5973576828837395,
+        "worst_lpips_strength": "high",
+        "within_family_rank_psnr": 1.0,
+        "within_family_rank_ssim": 1.0,
+        "within_family_rank_lpips": 1.0,
+        "within_family_mean_rank": 1.0,
+        "params_path": "params\\mixed\\bilateral\\noisy_only_mixed.json",
+        "global_rank_psnr": 2.0,
+        "global_rank_ssim": 4.0,
+        "global_rank_lpips": 2.0,
+        "global_mean_rank": 2.6666666666666665,
+        "is_selected": false,
+        "rank_scope": "among_family_winners"
+      },
+      {
+        "family": "gaussian",
+        "condition": "noisy_only_mixed",
+        "params": {
+          "kernel_size": 0,
+          "sigma": 0.97
+        },
+        "psnr_mean": 26.070301800529464,
+        "ssim_mean": 0.6551606301218271,
+        "lpips_mean": 0.4527209192100498,
+        "worst_psnr": 22.71404619953961,
+        "worst_psnr_strength": "high",
+        "worst_ssim": 0.49524606950581074,
+        "worst_ssim_strength": "high",
+        "worst_lpips": 0.5624973401427269,
+        "worst_lpips_strength": "high",
+        "within_family_rank_psnr": 1.0,
+        "within_family_rank_ssim": 13.0,
+        "within_family_rank_lpips": 1.0,
+        "within_family_mean_rank": 5.0,
+        "params_path": "params\\mixed\\gaussian\\noisy_only_mixed.json",
+        "global_rank_psnr": 3.0,
+        "global_rank_ssim": 3.0,
+        "global_rank_lpips": 3.0,
+        "global_mean_rank": 3.0,
+        "is_selected": false,
+        "rank_scope": "among_family_winners"
+      },
+      {
+        "family": "nlm",
+        "condition": "noisy_only_mixed",
+        "params": {
+          "h": 28.0,
+          "h_color": 25.2,
+          "search_window_size": 21,
+          "template_window_size": 7
+        },
+        "psnr_mean": 24.132458409384466,
+        "ssim_mean": 0.6732505483345853,
+        "lpips_mean": 0.48169464866320294,
+        "worst_psnr": 21.41271594064354,
+        "worst_psnr_strength": "high",
+        "worst_ssim": 0.5862594892581304,
+        "worst_ssim_strength": "high",
+        "worst_lpips": 0.541172464688619,
+        "worst_lpips_strength": "high",
+        "within_family_rank_psnr": 3.0,
+        "within_family_rank_ssim": 5.0,
+        "within_family_rank_lpips": 1.0,
+        "within_family_mean_rank": 3.0,
+        "params_path": "params\\mixed\\nlm\\noisy_only_mixed.json",
+        "global_rank_psnr": 5.0,
+        "global_rank_ssim": 2.0,
+        "global_rank_lpips": 4.0,
+        "global_mean_rank": 3.6666666666666665,
+        "is_selected": false,
+        "rank_scope": "among_family_winners"
+      },
+      {
+        "family": "median",
+        "condition": "noisy_only_mixed",
+        "params": {
+          "kernel_size": 7
+        },
+        "psnr_mean": 24.590334286991,
+        "ssim_mean": 0.6220135353505611,
+        "lpips_mean": 0.5206737801846532,
+        "worst_psnr": 22.28161498613732,
+        "worst_psnr_strength": "high",
+        "worst_ssim": 0.5034414821614822,
+        "worst_ssim_strength": "high",
+        "worst_lpips": 0.6245313820739588,
+        "worst_lpips_strength": "high",
+        "within_family_rank_psnr": 2.0,
+        "within_family_rank_ssim": 1.0,
+        "within_family_rank_lpips": 3.0,
+        "within_family_mean_rank": 2.0,
+        "params_path": "params\\mixed\\median\\noisy_only_mixed.json",
+        "global_rank_psnr": 4.0,
+        "global_rank_ssim": 5.0,
+        "global_rank_lpips": 5.0,
+        "global_mean_rank": 4.666666666666667,
+        "is_selected": false,
+        "rank_scope": "among_family_winners"
+      }
+    ],
+    "enhancement_dark_noisy_mixed": [
+      {
+        "family": "gamma",
+        "condition": "dark_noisy_mixed",
+        "params": {
+          "gamma": 0.525
+        },
+        "psnr_mean": 11.51097674784621,
+        "ssim_mean": 0.1471650650491938,
+        "lpips_mean": 0.715980309372147,
+        "worst_psnr": 10.330360353533813,
+        "worst_psnr_strength": "high",
+        "worst_ssim": 0.07757925723368923,
+        "worst_ssim_strength": "high",
+        "worst_lpips": 0.769888254503409,
+        "worst_lpips_strength": "high",
+        "within_family_rank_psnr": 3.0,
+        "within_family_rank_ssim": 1.0,
+        "within_family_rank_lpips": 4.0,
+        "within_family_mean_rank": 2.6666666666666665,
+        "params_path": "params\\mixed\\gamma\\dark_noisy_mixed.json",
+        "global_rank_psnr": 2.0,
+        "global_rank_ssim": 3.0,
+        "global_rank_lpips": 1.0,
+        "global_mean_rank": 2.0,
+        "is_selected": true,
+        "rank_scope": "among_family_winners"
+      },
+      {
+        "family": "clahe",
+        "condition": "dark_noisy_mixed",
+        "params": {
+          "clip_limit": 2.0,
+          "tile_grid_size": 4
+        },
+        "psnr_mean": 11.446388788306905,
+        "ssim_mean": 0.1531807190040126,
+        "lpips_mean": 0.73764031028582,
+        "worst_psnr": 10.651710026433404,
+        "worst_psnr_strength": "high",
+        "worst_ssim": 0.0924992733246957,
+        "worst_ssim_strength": "high",
+        "worst_lpips": 0.7852933692435423,
+        "worst_lpips_strength": "high",
+        "within_family_rank_psnr": 3.0,
+        "within_family_rank_ssim": 3.0,
+        "within_family_rank_lpips": 3.0,
+        "within_family_mean_rank": 3.0,
+        "params_path": "params\\mixed\\clahe\\dark_noisy_mixed.json",
+        "global_rank_psnr": 3.0,
+        "global_rank_ssim": 2.0,
+        "global_rank_lpips": 3.0,
+        "global_mean_rank": 2.6666666666666665,
+        "is_selected": false,
+        "rank_scope": "among_family_winners"
+      },
+      {
+        "family": "histeq",
+        "condition": "dark_noisy_mixed",
+        "params": {},
+        "psnr_mean": 11.534990890394107,
+        "ssim_mean": 0.13781273196218535,
+        "lpips_mean": 0.7714337549275823,
+        "worst_psnr": 10.429514827837272,
+        "worst_psnr_strength": "high",
+        "worst_ssim": 0.08047180281331141,
+        "worst_ssim_strength": "high",
+        "worst_lpips": 0.809620118389527,
+        "worst_lpips_strength": "high",
+        "within_family_rank_psnr": 1.0,
+        "within_family_rank_ssim": 1.0,
+        "within_family_rank_lpips": 1.0,
+        "within_family_mean_rank": 1.0,
+        "params_path": "params\\mixed\\histeq\\dark_noisy_mixed.json",
+        "global_rank_psnr": 1.0,
+        "global_rank_ssim": 4.0,
+        "global_rank_lpips": 4.0,
+        "global_mean_rank": 3.0,
+        "is_selected": false,
+        "rank_scope": "among_family_winners"
+      },
+      {
+        "family": "lime",
+        "condition": "dark_noisy_mixed",
+        "params": {
+          "eps": 0.001,
+          "gamma": 0.5,
+          "radius": 22
+        },
+        "psnr_mean": 11.113104663971681,
+        "ssim_mean": 0.11955320879739399,
+        "lpips_mean": 0.7231536366873318,
+        "worst_psnr": 9.955604392022739,
+        "worst_psnr_strength": "high",
+        "worst_ssim": 0.06494828563882038,
+        "worst_ssim_strength": "high",
+        "worst_lpips": 0.7744773142039776,
+        "worst_lpips_strength": "high",
+        "within_family_rank_psnr": 1.0,
+        "within_family_rank_ssim": 4.0,
+        "within_family_rank_lpips": 4.0,
+        "within_family_mean_rank": 3.0,
+        "params_path": "params\\mixed\\lime\\dark_noisy_mixed.json",
+        "global_rank_psnr": 4.0,
+        "global_rank_ssim": 5.0,
+        "global_rank_lpips": 2.0,
+        "global_mean_rank": 3.6666666666666665,
+        "is_selected": false,
+        "rank_scope": "among_family_winners"
+      },
+      {
+        "family": "retinex",
+        "condition": "dark_noisy_mixed",
+        "params": {
+          "gain": 0.85,
+          "offset": -0.05,
+          "sigmas": [
+            30.0,
+            120.0,
+            300.0
+          ]
+        },
+        "psnr_mean": 9.478578337113722,
+        "ssim_mean": 0.15327664575630073,
+        "lpips_mean": 0.7971220157212682,
+        "worst_psnr": 8.827666065247904,
+        "worst_psnr_strength": "high",
+        "worst_ssim": 0.09357588940959734,
+        "worst_ssim_strength": "high",
+        "worst_lpips": 0.8288300819694996,
+        "worst_lpips_strength": "high",
+        "within_family_rank_psnr": 1.0,
+        "within_family_rank_ssim": 1.0,
+        "within_family_rank_lpips": 1.0,
+        "within_family_mean_rank": 1.0,
+        "params_path": "params\\mixed\\retinex\\dark_noisy_mixed.json",
+        "global_rank_psnr": 5.0,
+        "global_rank_ssim": 1.0,
+        "global_rank_lpips": 5.0,
+        "global_mean_rank": 3.6666666666666665,
+        "is_selected": false,
+        "rank_scope": "among_family_winners"
+      },
+      {
+        "family": "msrcr",
+        "condition": "dark_noisy_mixed",
+        "params": {
+          "alpha": 125.0,
+          "beta": 46.0,
+          "gain": 1.5,
+          "offset": 0.27,
+          "sigmas": [
+            15.0,
+            80.0,
+            250.0
+          ]
+        },
+        "psnr_mean": 7.860995463730501,
+        "ssim_mean": 0.07569653310353412,
+        "lpips_mean": 0.8503718202312788,
+        "worst_psnr": 7.599690794001759,
+        "worst_psnr_strength": "high",
+        "worst_ssim": 0.03991564122892063,
+        "worst_ssim_strength": "high",
+        "worst_lpips": 0.8670026659965515,
+        "worst_lpips_strength": "high",
+        "within_family_rank_psnr": 1.0,
+        "within_family_rank_ssim": 1.0,
+        "within_family_rank_lpips": 5.0,
+        "within_family_mean_rank": 2.3333333333333335,
+        "params_path": "params\\mixed\\msrcr\\dark_noisy_mixed.json",
+        "global_rank_psnr": 6.0,
+        "global_rank_ssim": 6.0,
+        "global_rank_lpips": 6.0,
+        "global_mean_rank": 6.0,
+        "is_selected": false,
+        "rank_scope": "among_family_winners"
+      }
+    ]
+  },
+  "results_files": {
+    "enhancement_dark": "results\\mixed\\tuning\\enhancement_dark.csv",
+    "denoising_mixed": "results\\mixed\\tuning\\denoising_noisy_only_mixed.csv",
+    "enhancement_dark_noisy_mixed": "results\\mixed\\tuning\\enhancement_dark_noisy_mixed.csv"
+  }
+}

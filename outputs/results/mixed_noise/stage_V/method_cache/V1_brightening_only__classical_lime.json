@@ -1,0 +1,16 @@
+{
+  "signature": "a45a95c68d33d322",
+  "scenario": "V1_brightening_only",
+  "method": "classical_lime",
+  "noise_strength": "medium",
+  "noise_protocol": "mixed_noise",
+  "timing": {
+    "time_ms": 15.646500047296286,
+    "time_mean_ms": 15.734200039878488,
+    "time_std_ms": 0.4432735942824325,
+    "warmup": 1,
+    "repeats": 5,
+    "timing_image_id": "LOLv1/test/1.png",
+    "device": "cpu"
+  }
+}

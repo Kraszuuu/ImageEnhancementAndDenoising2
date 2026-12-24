@@ -225,6 +225,10 @@ def _dataset_rel_paths(row: pd.Series) -> dict[str, str]:
     return paths
 
 
+def _has_nonempty_file(path: Path) -> bool:
+    return path.is_file() and path.stat().st_size > 0
+
+
 def _prepare_row(task: tuple[dict, bool]) -> dict:
     row, force = task
     source = row["dataset_source"]
@@ -234,19 +238,19 @@ def _prepare_row(task: tuple[dict, bool]) -> dict:
     dark_path = DATASETS / "dark" / split / source / filename
     clean_image = load_image_rgb(RAW_DATA.parent / row["normal_source_path"])
     dark_image = load_image_rgb(RAW_DATA.parent / row["low_source_path"])
-    if force or not clean_path.exists():
+    if force or not _has_nonempty_file(clean_path):
         save_image_rgb(clean_path, clean_image)
-    if force or not dark_path.exists():
+    if force or not _has_nonempty_file(dark_path):
         save_image_rgb(dark_path, dark_image)
     rel_key = f"{source}/{split}/{filename}"
     path_row = _dataset_rel_paths(pd.Series(row))
     for strength in STRENGTHS:
         noisy_path = DATASETS / "noisy_only" / strength / split / source / filename
         dark_noisy_path = DATASETS / "dark_noisy" / strength / split / source / filename
-        if force or not noisy_path.exists():
+        if force or not _has_nonempty_file(noisy_path):
             noisy = add_noise_to_image(clean_image, strength, rel_key, "noisy_only", SEED)
             save_image_rgb(noisy_path, noisy)
-        if force or not dark_noisy_path.exists():
+        if force or not _has_nonempty_file(dark_noisy_path):
             dark_noisy = add_noise_to_image(
                 dark_image, strength, rel_key, "dark_noisy", SEED
             )
@@ -388,6 +392,14 @@ def get_input_column(condition: str, strength: str = PRIMARY_STRENGTH) -> str:
     if condition == "dark_noisy":
         return f"dark_noisy_{strength}_path"
     raise ValueError(f"Unknown condition: {condition}")
+
+
+def get_input_columns(
+    condition: str, strengths: tuple[str, ...] = STRENGTHS
+) -> list[str]:
+    if condition == "dark":
+        return [get_input_column(condition)]
+    return [get_input_column(condition, strength) for strength in strengths]
 
 
 def resolve_dataset_path(relative_path: str) -> Path:

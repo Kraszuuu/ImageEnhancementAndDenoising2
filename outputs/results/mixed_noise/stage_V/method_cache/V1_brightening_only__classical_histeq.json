@@ -1,0 +1,16 @@
+{
+  "signature": "604ed89db3365db3",
+  "scenario": "V1_brightening_only",
+  "method": "classical_histeq",
+  "noise_strength": "medium",
+  "noise_protocol": "mixed_noise",
+  "timing": {
+    "time_ms": 4.88350004889071,
+    "time_mean_ms": 4.896879987791181,
+    "time_std_ms": 0.12677407220295855,
+    "warmup": 1,
+    "repeats": 5,
+    "timing_image_id": "LOLv1/test/1.png",
+    "device": "cpu"
+  }
+}

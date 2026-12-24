@@ -1,0 +1,47 @@
+{
+  "filter": "retinex",
+  "kind": "enhancement",
+  "input_condition": "dark_noisy",
+  "noise_strength": "mixed",
+  "noise_strengths": [
+    "low",
+    "medium",
+    "high"
+  ],
+  "protocol": "mixed_noise",
+  "target": "clean_normal",
+  "params": {
+    "gain": 0.85,
+    "offset": -0.05,
+    "sigmas": [
+      30.0,
+      120.0,
+      300.0
+    ]
+  },
+  "validation": {
+    "psnr_mean": 9.478578337113722,
+    "psnr_std": 1.458539290368752,
+    "ssim_mean": 0.15327664575630073,
+    "ssim_std": 0.15402134003467477,
+    "lpips_mean": 0.7971220157212682,
+    "lpips_std": 0.10477778302053126,
+    "worst_psnr": 8.827666065247904,
+    "worst_psnr_strength": "high",
+    "worst_ssim": 0.09357588940959734,
+    "worst_ssim_strength": "high",
+    "worst_lpips": 0.8288300819694996,
+    "worst_lpips_strength": "high",
+    "within_family_rank_psnr": 1.0,
+    "within_family_rank_ssim": 1.0,
+    "within_family_rank_lpips": 1.0,
+    "within_family_mean_rank": 1.0,
+    "worst_strength_mean_rank": 1.0,
+    "rank_scope": "within_family",
+    "n_images": 48
+  },
+  "selection_rule": "within-family mean rank across equal-weight mixed PSNR, SSIM, LPIPS; PSNR tie-break; worst-strength metrics reported as secondary diagnostics",
+  "candidates_tested": 20,
+  "profile": "gpu_full",
+  "seed": 912600230
+}

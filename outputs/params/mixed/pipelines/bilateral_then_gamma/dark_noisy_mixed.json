@@ -1,0 +1,71 @@
+{
+  "pipeline": "bilateral_then_gamma",
+  "order": "denoise_then_brighten",
+  "steps": [
+    {
+      "kind": "denoising",
+      "filter": "bilateral",
+      "params": {
+        "d": 11,
+        "sigma_color": 0.30250000000000005,
+        "sigma_space": 15.0
+      }
+    },
+    {
+      "kind": "enhancement",
+      "filter": "gamma",
+      "params": {
+        "gamma": 0.5
+      }
+    }
+  ],
+  "input_condition": "dark_noisy",
+  "noise_strength": "mixed",
+  "noise_strengths": [
+    "low",
+    "medium",
+    "high"
+  ],
+  "protocol": "mixed_noise",
+  "target": "clean_normal",
+  "validation": {
+    "psnr_mean": 13.43338926950829,
+    "psnr_std": 2.49871490947591,
+    "ssim_mean": 0.411065861582756,
+    "ssim_std": 0.07877054120177315,
+    "lpips_mean": 0.6855508966578379,
+    "lpips_std": 0.06714214949459714,
+    "worst_psnr": 12.938367531735366,
+    "worst_psnr_strength": "high",
+    "worst_ssim": 0.252099862943093,
+    "worst_ssim_strength": "high",
+    "worst_lpips": 0.7534070461988449,
+    "worst_lpips_strength": "high",
+    "within_pipeline_rank_psnr": 2.0,
+    "within_pipeline_rank_ssim": 1.0,
+    "within_pipeline_rank_lpips": 1.0,
+    "within_pipeline_mean_rank": 1.3333333333333333,
+    "worst_strength_mean_rank": 1.3333333333333333,
+    "rank_scope": "within_pipeline",
+    "n_images": 12
+  },
+  "selection_rule": "within-pipeline mean rank across equal-weight mixed PSNR, SSIM, LPIPS; PSNR tie-break; candidate pools from top mixed tuning parameters",
+  "candidates_tested": 9,
+  "tuning_sample_count": 12,
+  "tuning_sample_ids": [
+    "LOLv1/train/616.png",
+    "LOLv1/train/84.png",
+    "LOLv2_Real/train/00163.png",
+    "LOLv2_Real/train/00293.png",
+    "LOLv2_Synthetic/train/r0b0cd69et.png",
+    "LOLv2_Synthetic/train/r0c764979t.png",
+    "LOLv2_Synthetic/train/r1297fd0bt.png",
+    "LOLv2_Synthetic/train/r16dca6f2t.png",
+    "LOLv2_Synthetic/train/r171d73aat.png",
+    "LOLv2_Synthetic/train/r179bb406t.png",
+    "LOLv2_Synthetic/train/r17b2f789t.png",
+    "LOLv2_Synthetic/train/r1d93553ct.png"
+  ],
+  "profile": "gpu_full",
+  "seed": 912600230
+}

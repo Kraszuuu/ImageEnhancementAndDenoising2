@@ -29,6 +29,17 @@ SPLIT_DIRS = {"train": "Train", "test": "Test"}
 CONDITIONS = ("dark", "noisy_only", "dark_noisy")
 STRENGTHS = ("low", "medium", "high")
 PRIMARY_STRENGTH = "medium"
+MIXED_NOISE_PROTOCOL = "mixed_noise"
+MIXED_STRENGTH = "mixed"
+MIXED_STRENGTHS = STRENGTHS
+MIXED_PARAMS = PARAMS / "mixed"
+MIXED_TUNING_RESULTS = RESULTS / "mixed" / "tuning"
+MIXED_TUNING_FIGURES = FIGURES / "mixed" / "tuning"
+MIXED_CHECKPOINTS = CHECKPOINTS / "mixed_noise"
+MIXED_STAGE_IV_RESULTS = RESULTS / "mixed_noise" / "stage_IV"
+MIXED_STAGE_IV_FIGURES = FIGURES / "mixed_noise" / "stage_IV"
+MIXED_STAGE_V_RESULTS = RESULTS / "mixed_noise" / "stage_V"
+MIXED_STAGE_V_FIGURES = FIGURES / "mixed_noise" / "stage_V"
 
 NOISE_MODEL = {
     "space": "linear_rgb",

@@ -18,6 +18,12 @@ from src.config import (
     DESCRIPTIONS,
     ENHANCEMENT_FILTERS,
     FIGURES,
+    MIXED_CHECKPOINTS,
+    MIXED_NOISE_PROTOCOL,
+    MIXED_PARAMS,
+    MIXED_STAGE_V_RESULTS,
+    MIXED_STRENGTHS,
+    MIXED_TUNING_RESULTS,
     PARAMS,
     PRIMARY_STRENGTH,
     RESULTS,
@@ -30,8 +36,12 @@ from src.filters.denoising import apply_denoising
 from src.filters.enhancement import apply_enhancement
 from src.filters.tuning import (
     TUNING_DIR,
+    _evaluate_predictor_mixed,
     _load_validation_pairs,
+    _load_validation_pairs_by_strength,
+    _mixed_refinement_candidates,
     _rank_metrics,
+    _rank_mixed_candidates,
     select_tuning_rows,
 )
 from src.metrics.metrics import lpips_distance_batch, psnr, ssim, time_inference
@@ -201,6 +211,115 @@ SCENARIO_NETWORKS = {
     ],
 }
 
+MIXED_NETWORK_VARIANTS = {
+    ("denoiser", "c04_dropout_0"): {
+        "candidate": "c04_dropout_0",
+        "role": "mixed_baseline",
+        "ensemble_path": MIXED_CHECKPOINTS / "denoiser" / "ensemble.json",
+        "label": "Mixed Denoiser U-Net c04 ensemble",
+        "short_label": "Mixed Den c04",
+    },
+    ("denoiser", "n02_w48_d3"): {
+        "candidate": "n02_w48_d3",
+        "role": "mixed_selected_extension",
+        "ensemble_path": (
+            MIXED_CHECKPOINTS
+            / "stage_IV_extension"
+            / "denoiser"
+            / "n02_w48_d3"
+            / "ensemble.json"
+        ),
+        "label": "Mixed Denoiser U-Net n02 ensemble",
+        "short_label": "Mixed Den n02",
+    },
+    ("enhancer", "c04_dropout_0"): {
+        "candidate": "c04_dropout_0",
+        "role": "mixed_baseline",
+        "ensemble_path": MIXED_CHECKPOINTS / "enhancer" / "ensemble.json",
+        "label": "Mixed Enhancer U-Net c04 ensemble",
+        "short_label": "Mixed Enh c04",
+    },
+    ("enhancer", "n02_w48_d3"): {
+        "candidate": "n02_w48_d3",
+        "role": "mixed_selected_extension",
+        "ensemble_path": (
+            MIXED_CHECKPOINTS
+            / "stage_IV_extension"
+            / "enhancer"
+            / "n02_w48_d3"
+            / "ensemble.json"
+        ),
+        "label": "Mixed Enhancer U-Net n02 ensemble",
+        "short_label": "Mixed Enh n02",
+    },
+    ("joint", "c04_dropout_0"): {
+        "candidate": "c04_dropout_0",
+        "role": "mixed_baseline",
+        "ensemble_path": MIXED_CHECKPOINTS / "joint" / "ensemble.json",
+        "label": "Mixed Joint U-Net c04 ensemble",
+        "short_label": "Mixed Joint c04",
+    },
+    ("joint", "n03_w64_d3"): {
+        "candidate": "n03_w64_d3",
+        "role": "mixed_selected_extension",
+        "ensemble_path": (
+            MIXED_CHECKPOINTS
+            / "stage_IV_extension"
+            / "joint"
+            / "n03_w64_d3"
+            / "ensemble.json"
+        ),
+        "label": "Mixed Joint U-Net n03 ensemble",
+        "short_label": "Mixed Joint n03",
+    },
+    ("joint", "n07_w64_d4"): {
+        "candidate": "n07_w64_d4",
+        "role": "mixed_comparison_extension",
+        "ensemble_path": (
+            MIXED_CHECKPOINTS
+            / "stage_IV_extension"
+            / "joint"
+            / "n07_w64_d4"
+            / "ensemble.json"
+        ),
+        "label": "Mixed Joint U-Net n07 ensemble",
+        "short_label": "Mixed Joint n07",
+    },
+}
+
+MIXED_SCENARIO_NETWORKS = {
+    "V1_brightening_only": [
+        ("enhancer", "c04_dropout_0"),
+        ("enhancer", "n02_w48_d3"),
+        ("joint", "c04_dropout_0"),
+    ],
+    "V2_denoising_only": [
+        ("denoiser", "c04_dropout_0"),
+        ("denoiser", "n02_w48_d3"),
+        ("joint", "c04_dropout_0"),
+        ("joint", "n03_w64_d3"),
+        ("joint", "n07_w64_d4"),
+    ],
+    "V3_brighten_then_denoise": [
+        ("enhancer", "denoiser", "c04_dropout_0"),
+        ("enhancer", "denoiser", "n02_w48_d3"),
+        ("joint", "c04_dropout_0"),
+        ("joint", "n03_w64_d3"),
+        ("joint", "n07_w64_d4"),
+    ],
+    "V4_denoise_then_brighten": [
+        ("denoiser", "enhancer", "c04_dropout_0"),
+        ("denoiser", "enhancer", "n02_w48_d3"),
+        ("joint", "c04_dropout_0"),
+        ("joint", "n03_w64_d3"),
+        ("joint", "n07_w64_d4"),
+    ],
+}
+
+MIXED_OUT_OF_CONDITION_NETWORKS = {
+    ("V1_brightening_only", "joint", "c04_dropout_0"),
+}
+
 SHORT_FILTER_LABELS = {
     "gamma": "Gamma",
     "histeq": "Hist eq",
@@ -218,8 +337,20 @@ SHORT_FILTER_LABELS = {
 _ENSEMBLE_CACHE: dict[tuple[str, str, str], object] = {}
 
 
-def _stage_v_config(profile: dict, scenario_ids: tuple[str, ...] = SCENARIO_ORDER) -> dict:
-    return {
+def _is_mixed_noise_protocol(noise_protocol: str | None) -> bool:
+    return noise_protocol == MIXED_NOISE_PROTOCOL
+
+
+def _stage_v_dir(noise_protocol: str | None = None) -> Path:
+    return MIXED_STAGE_V_RESULTS if _is_mixed_noise_protocol(noise_protocol) else STAGE_V_DIR
+
+
+def _stage_v_config(
+    profile: dict,
+    scenario_ids: tuple[str, ...] = SCENARIO_ORDER,
+    noise_protocol: str | None = None,
+) -> dict:
+    config = {
         "seed": SEED,
         "profile": profile["name"],
         "primary_strength": PRIMARY_STRENGTH,
@@ -235,10 +366,25 @@ def _stage_v_config(profile: dict, scenario_ids: tuple[str, ...] = SCENARIO_ORDE
             "locked test used once for final comparison"
         ),
     }
+    if _is_mixed_noise_protocol(noise_protocol):
+        config.update(
+            {
+                "noise_protocol": MIXED_NOISE_PROTOCOL,
+                "noise_strengths": list(STRENGTHS),
+                "mixed_strength": MIXED_STRENGTH,
+                "primary_strength_reported": MIXED_STRENGTH,
+                "retuned_on_test": False,
+            }
+        )
+    return config
 
 
 def _relative_path(path: Path) -> str:
-    return Path(path).resolve().relative_to(ROOT.resolve()).as_posix()
+    resolved = Path(path).resolve()
+    try:
+        return resolved.relative_to(ROOT.resolve()).as_posix()
+    except ValueError:
+        return str(resolved)
 
 
 def _params_path(kind: str, family: str, condition_tag: str) -> Path:
@@ -249,6 +395,26 @@ def _pipeline_params_path(pipeline_id: str) -> Path:
     return PARAMS / "pipelines" / pipeline_id / f"dark_noisy_{PRIMARY_STRENGTH}.json"
 
 
+def _protocol_params_path(
+    kind: str,
+    family: str,
+    condition_tag: str,
+    noise_protocol: str | None = None,
+) -> Path:
+    if _is_mixed_noise_protocol(noise_protocol):
+        return MIXED_PARAMS / family / f"{condition_tag}.json"
+    return _params_path(kind, family, condition_tag)
+
+
+def _protocol_pipeline_params_path(
+    pipeline_id: str,
+    noise_protocol: str | None = None,
+) -> Path:
+    if _is_mixed_noise_protocol(noise_protocol):
+        return MIXED_PARAMS / "pipelines" / pipeline_id / f"dark_noisy_{MIXED_STRENGTH}.json"
+    return _pipeline_params_path(pipeline_id)
+
+
 def _apply_filter(kind: str, family: str, image: np.ndarray, params: dict) -> np.ndarray:
     if kind == "enhancement":
         return apply_enhancement(family, image, params)
@@ -257,8 +423,13 @@ def _apply_filter(kind: str, family: str, image: np.ndarray, params: dict) -> np
     raise ValueError(f"Unknown filter kind: {kind}")
 
 
-def _load_filter_params(kind: str, family: str, condition_tag: str) -> dict:
-    path = _params_path(kind, family, condition_tag)
+def _load_filter_params(
+    kind: str,
+    family: str,
+    condition_tag: str,
+    noise_protocol: str | None = None,
+) -> dict:
+    path = _protocol_params_path(kind, family, condition_tag, noise_protocol)
     if not path.exists():
         raise FileNotFoundError(f"Missing tuned filter parameters: {path}")
     return load_json(path)["params"]
@@ -593,25 +764,398 @@ def run_stage_v_pipeline_tuning(
     return summary
 
 
+MIXED_PIPELINE_TUNING_DIR = MIXED_TUNING_RESULTS / "pipeline_tuning"
+MIXED_PIPELINE_TUNING_SUMMARY_PATH = MIXED_TUNING_RESULTS / "pipeline_tuning_summary.json"
+MIXED_PIPELINE_TUNING_CSV_PATH = MIXED_TUNING_RESULTS / "pipeline_tuning.csv"
+
+
+def _mixed_pipeline_params_path(pipeline_id: str) -> Path:
+    return MIXED_PARAMS / "pipelines" / pipeline_id / "dark_noisy_mixed.json"
+
+
+def _mixed_top_parameters_for_family(
+    kind: str, family: str, top_k: int = 2
+) -> list[dict]:
+    csv_name = (
+        "enhancement_dark_noisy_mixed.csv"
+        if kind == "enhancement"
+        else "denoising_noisy_only_mixed.csv"
+    )
+    path = MIXED_TUNING_RESULTS / csv_name
+    if not path.exists() and kind == "enhancement":
+        fallback = MIXED_TUNING_RESULTS / "enhancement_dark.csv"
+        if fallback.exists():
+            path = fallback
+    if not path.exists():
+        raise FileNotFoundError(f"Missing mixed Stage III tuning results: {path}")
+    frame = pd.read_csv(path)
+    subset = frame.loc[frame["family"] == family].copy()
+    subset = subset.sort_values(
+        ["within_family_mean_rank", "mean_psnr"], ascending=[True, False]
+    )
+    params = []
+    seen = set()
+    for value in subset["params_json"].tolist():
+        if value in seen:
+            continue
+        seen.add(value)
+        params.append(json.loads(value))
+        if len(params) >= top_k:
+            break
+    if not params:
+        raise ValueError(f"No mixed tuned parameters found for {kind}/{family}")
+    return params
+
+
+def _mixed_pipeline_tuning_config(profile: dict, sample_ids: list[str]) -> dict:
+    return {
+        "seed": SEED,
+        "profile": profile["name"],
+        "protocol": MIXED_NOISE_PROTOCOL,
+        "noise_strengths": list(MIXED_STRENGTHS),
+        "tuning_condition": "dark_noisy",
+        "tuning_sample_ids": sample_ids,
+        "tuning_sample_count": len(sample_ids),
+        "pipeline_family_top_k": PIPELINE_FAMILY_TOP_K,
+        "pipeline_param_top_k": PIPELINE_PARAM_TOP_K,
+        "pipeline_tuning_max_images": PIPELINE_TUNING_MAX_IMAGES,
+        "refinement": "bounded_local_perturbation_around_best_pipeline_candidate",
+        "selection_rule": (
+            "within-pipeline mean rank across equal-weight mixed PSNR, SSIM, LPIPS; "
+            "PSNR tie-break; worst-strength metrics reported as secondary diagnostics"
+        ),
+    }
+
+
+def _load_mixed_pipeline_tuning_summary_if_valid(profile: dict) -> dict | None:
+    if not MIXED_PIPELINE_TUNING_SUMMARY_PATH.exists():
+        return None
+    summary = load_json(MIXED_PIPELINE_TUNING_SUMMARY_PATH)
+    mixed_tuning_summary_path = MIXED_TUNING_RESULTS / "summary.json"
+    if not mixed_tuning_summary_path.exists():
+        return None
+    mixed_tuning_summary = load_json(mixed_tuning_summary_path)
+    try:
+        specs = build_pipeline_specs(mixed_tuning_summary)
+    except (KeyError, ValueError):
+        return None
+    params_paths = [_mixed_pipeline_params_path(spec["pipeline_id"]) for spec in specs]
+    if not all(path.exists() for path in params_paths):
+        return None
+    sample_ids = summary.get("tuning_sample_ids", [])
+    config = _mixed_pipeline_tuning_config(profile, sample_ids)
+    if config_hash(config) != summary.get("config_hash"):
+        return None
+    return summary
+
+
+def run_mixed_pipeline_tuning(
+    profile: dict | str | None = None,
+    force: bool = False,
+) -> dict:
+    """Tune ordered classical pipelines on balanced mixed dark+noisy validation data."""
+    from src.config import get_profile
+
+    if profile is None:
+        profile = get_profile()
+    elif isinstance(profile, str):
+        profile = get_profile(profile)
+    if not force:
+        cached = _load_mixed_pipeline_tuning_summary_if_valid(profile)
+        if cached is not None:
+            logger.info("Mixed pipeline tuning already up to date; reusing artifacts")
+            return cached
+
+    mixed_tuning_summary_path = MIXED_TUNING_RESULTS / "summary.json"
+    if not mixed_tuning_summary_path.exists():
+        from src.filters.tuning import run_mixed_tuning
+
+        run_mixed_tuning(force=False, profile=profile)
+    tuning_summary = load_json(mixed_tuning_summary_path)
+    ensure_dir(MIXED_PIPELINE_TUNING_DIR)
+    manifest = load_prepared_manifest()
+    rows = _pipeline_tuning_rows(manifest)
+    pairs_by_strength = _load_validation_pairs_by_strength(
+        rows, "dark_noisy", MIXED_STRENGTHS
+    )
+    device = get_device(profile["device"])
+    specs = build_pipeline_specs(tuning_summary)
+    sample_ids = rows["image_id"].tolist()
+    config = _mixed_pipeline_tuning_config(profile, sample_ids)
+
+    all_candidate_frames = []
+    selected_records = []
+    for spec in specs:
+        pipeline_id = spec["pipeline_id"]
+        first_candidates = _mixed_top_parameters_for_family(
+            spec["first_kind"], spec["first_family"], PIPELINE_PARAM_TOP_K
+        )
+        second_candidates = _mixed_top_parameters_for_family(
+            spec["second_kind"], spec["second_family"], PIPELINE_PARAM_TOP_K
+        )
+        logger.info(
+            "Tuning mixed pipeline %s (%d x %d candidates across %d strengths)",
+            pipeline_id,
+            len(first_candidates),
+            len(second_candidates),
+            len(MIXED_STRENGTHS),
+        )
+        records = []
+        seen_pairs = set()
+
+        def evaluate_pair(first_params: dict, second_params: dict) -> None:
+            first_params_json = json.dumps(first_params, sort_keys=True)
+            second_params_json = json.dumps(second_params, sort_keys=True)
+            pair_key = (first_params_json, second_params_json)
+            if pair_key in seen_pairs:
+                return
+            seen_pairs.add(pair_key)
+            pipeline_params = [
+                {
+                    "kind": spec["first_kind"],
+                    "filter": spec["first_family"],
+                    "params": first_params,
+                },
+                {
+                    "kind": spec["second_kind"],
+                    "filter": spec["second_family"],
+                    "params": second_params,
+                },
+            ]
+
+            def predictor(image: np.ndarray) -> np.ndarray:
+                intermediate = _apply_filter(
+                    spec["first_kind"], spec["first_family"], image, first_params
+                )
+                return _apply_filter(
+                    spec["second_kind"],
+                    spec["second_family"],
+                    intermediate,
+                    second_params,
+                )
+
+            record = _evaluate_predictor_mixed(
+                pairs_by_strength,
+                predictor,
+                device,
+                pipeline_id,
+                pipeline_params,
+            )
+            record.update(
+                {
+                    "pipeline_id": pipeline_id,
+                    "order": spec["order"],
+                    "first_kind": spec["first_kind"],
+                    "first_filter": spec["first_family"],
+                    "first_params_json": first_params_json,
+                    "second_kind": spec["second_kind"],
+                    "second_filter": spec["second_family"],
+                    "second_params_json": second_params_json,
+                }
+            )
+            records.append(record)
+            logger.info(
+                "mixed %s candidate: PSNR %.3f SSIM %.4f LPIPS %.4f",
+                pipeline_id,
+                record["mean_psnr"],
+                record["mean_ssim"],
+                record["mean_lpips"],
+            )
+
+        for first_params in first_candidates:
+            for second_params in second_candidates:
+                evaluate_pair(first_params, second_params)
+        ranked = _rank_mixed_candidates(pd.DataFrame(records)).sort_values(
+            ["mean_rank", "mean_psnr"], ascending=[True, False]
+        ).reset_index(drop=True)
+        best_coarse = ranked.iloc[0]
+        best_first = json.loads(best_coarse["first_params_json"])
+        best_second = json.loads(best_coarse["second_params_json"])
+        first_refined = _mixed_refinement_candidates(
+            spec["first_kind"], spec["first_family"], best_first
+        )
+        second_refined = _mixed_refinement_candidates(
+            spec["second_kind"], spec["second_family"], best_second
+        )
+        for refined_first in first_refined:
+            evaluate_pair(refined_first, best_second)
+        for refined_second in second_refined:
+            evaluate_pair(best_first, refined_second)
+        ranked = _rank_mixed_candidates(pd.DataFrame(records)).sort_values(
+            ["mean_rank", "mean_psnr"], ascending=[True, False]
+        ).reset_index(drop=True)
+        ranked["is_selected"] = False
+        ranked.loc[0, "is_selected"] = True
+        ranked["condition"] = "dark_noisy_mixed"
+        ranked["scan_order"] = spec["order"]
+        ranked.to_csv(MIXED_PIPELINE_TUNING_DIR / f"{pipeline_id}.csv", index=False)
+        all_candidate_frames.append(ranked)
+        best = ranked.iloc[0]
+        first_params = json.loads(best["first_params_json"])
+        second_params = json.loads(best["second_params_json"])
+        steps = [
+            {
+                "kind": spec["first_kind"],
+                "filter": spec["first_family"],
+                "params": first_params,
+            },
+            {
+                "kind": spec["second_kind"],
+                "filter": spec["second_family"],
+                "params": second_params,
+            },
+        ]
+        params_path = _mixed_pipeline_params_path(pipeline_id)
+        save_json(
+            {
+                "pipeline": pipeline_id,
+                "order": spec["order"],
+                "steps": steps,
+                "input_condition": "dark_noisy",
+                "noise_strength": MIXED_STRENGTH,
+                "noise_strengths": list(MIXED_STRENGTHS),
+                "protocol": MIXED_NOISE_PROTOCOL,
+                "target": "clean_normal",
+                "validation": {
+                    "psnr_mean": float(best["mean_psnr"]),
+                    "psnr_std": float(best["std_psnr"]),
+                    "ssim_mean": float(best["mean_ssim"]),
+                    "ssim_std": float(best["std_ssim"]),
+                    "lpips_mean": float(best["mean_lpips"]),
+                    "lpips_std": float(best["std_lpips"]),
+                    "worst_psnr": float(best.get("worst_psnr", best["mean_psnr"])),
+                    "worst_psnr_strength": best.get("worst_psnr_strength"),
+                    "worst_ssim": float(best.get("worst_ssim", best["mean_ssim"])),
+                    "worst_ssim_strength": best.get("worst_ssim_strength"),
+                    "worst_lpips": float(best.get("worst_lpips", best["mean_lpips"])),
+                    "worst_lpips_strength": best.get("worst_lpips_strength"),
+                    "within_pipeline_rank_psnr": float(best["rank_psnr"]),
+                    "within_pipeline_rank_ssim": float(best["rank_ssim"]),
+                    "within_pipeline_rank_lpips": float(best["rank_lpips"]),
+                    "within_pipeline_mean_rank": float(best["mean_rank"]),
+                    "worst_strength_mean_rank": float(
+                        best.get("worst_strength_mean_rank", best["mean_rank"])
+                    ),
+                    "rank_scope": "within_pipeline",
+                    "n_images": int(best["n_images"]),
+                },
+                "selection_rule": (
+                    "within-pipeline mean rank across equal-weight mixed PSNR, SSIM, LPIPS; "
+                    "PSNR tie-break; candidate pools from top mixed tuning parameters"
+                ),
+                "candidates_tested": int(len(ranked)),
+                "tuning_sample_count": int(len(rows)),
+                "tuning_sample_ids": sample_ids,
+                "profile": profile["name"],
+                "seed": SEED,
+            },
+            params_path,
+        )
+        selected_records.append(
+            {
+                "pipeline_id": pipeline_id,
+                "order": spec["order"],
+                "steps": steps,
+                "psnr_mean": float(best["mean_psnr"]),
+                "ssim_mean": float(best["mean_ssim"]),
+                "lpips_mean": float(best["mean_lpips"]),
+                "worst_psnr": float(best.get("worst_psnr", best["mean_psnr"])),
+                "worst_psnr_strength": best.get("worst_psnr_strength"),
+                "worst_ssim": float(best.get("worst_ssim", best["mean_ssim"])),
+                "worst_ssim_strength": best.get("worst_ssim_strength"),
+                "worst_lpips": float(best.get("worst_lpips", best["mean_lpips"])),
+                "worst_lpips_strength": best.get("worst_lpips_strength"),
+                "within_pipeline_mean_rank": float(best["mean_rank"]),
+                "params_path": _relative_path(params_path),
+            }
+        )
+    combined = pd.concat(all_candidate_frames, ignore_index=True)
+    combined.to_csv(MIXED_PIPELINE_TUNING_CSV_PATH, index=False)
+    summary = {
+        "status": "complete",
+        "protocol": MIXED_NOISE_PROTOCOL,
+        "noise_strengths": list(MIXED_STRENGTHS),
+        "config_hash": config_hash(config),
+        "config": config,
+        "tuning_condition": "dark_noisy",
+        "noise_strength": MIXED_STRENGTH,
+        "tuning_sample_count": int(len(rows)),
+        "tuning_sample_ids": sample_ids,
+        "top_enhancement_families": select_top_filter_families(
+            tuning_summary, "enhancement", PIPELINE_FAMILY_TOP_K
+        ),
+        "top_denoising_families": select_top_filter_families(
+            tuning_summary, "denoising", PIPELINE_FAMILY_TOP_K
+        ),
+        "selected_pipelines": selected_records,
+        "selection_source": (
+            "Validation-only mixed Stage III tuning summary global mean rank selects top-2 "
+            "enhancement and denoising families; pipeline parameters are tuned on the "
+            "deterministic 12-image validation fold-0 balanced mixed dark+noisy subset."
+        ),
+    }
+    save_json(summary, MIXED_PIPELINE_TUNING_SUMMARY_PATH)
+    return summary
+
+
+def run_mixed_classical_tuning(
+    profile: dict | str | None = None,
+    force: bool = False,
+) -> dict:
+    """Run mixed filter tuning and mixed pipeline tuning as one Stage III extension."""
+    from src.filters.tuning import run_mixed_tuning
+
+    tuning_summary = run_mixed_tuning(force=force, profile=profile)
+    pipeline_summary = run_mixed_pipeline_tuning(profile=profile, force=force)
+    return {"tuning": tuning_summary, "pipeline_tuning": pipeline_summary}
+
+
 def _variant_short_name(candidate: str) -> str:
     return str(candidate).split("_", 1)[0]
 
 
-def _network_details(network: str, candidate: str) -> dict:
-    variant = NETWORK_VARIANTS[(network, candidate)]
+def _network_variant(
+    network: str,
+    candidate: str,
+    noise_protocol: str | None = None,
+) -> dict:
+    variants = (
+        MIXED_NETWORK_VARIANTS
+        if _is_mixed_noise_protocol(noise_protocol)
+        else NETWORK_VARIANTS
+    )
+    return variants[(network, candidate)]
+
+
+def _network_details(
+    network: str,
+    candidate: str,
+    noise_protocol: str | None = None,
+) -> dict:
+    variant = _network_variant(network, candidate, noise_protocol)
     return {
         "method_type": "network_ensemble",
         "network": network,
         "candidate": candidate,
         "role": variant["role"],
+        "source_protocol": (
+            MIXED_NOISE_PROTOCOL
+            if _is_mixed_noise_protocol(noise_protocol)
+            else "medium"
+        ),
         "ensemble_path": _relative_path(variant["ensemble_path"]),
     }
 
 
-def _get_ensemble(network: str, candidate: str, device):
+def _get_ensemble(
+    network: str,
+    candidate: str,
+    device,
+    noise_protocol: str | None = None,
+):
     from src.models.ensemble import load_ensemble
 
-    variant = NETWORK_VARIANTS[(network, candidate)]
+    variant = _network_variant(network, candidate, noise_protocol)
     key = (network, str(variant["ensemble_path"]), str(device))
     if key not in _ENSEMBLE_CACHE:
         _ENSEMBLE_CACHE[key] = load_ensemble(
@@ -639,17 +1183,29 @@ def _make_pipeline_callable(steps: list[dict]):
     return run
 
 
-def _make_network_callable(network: str, candidate: str, device, use_amp: bool):
+def _make_network_callable(
+    network: str,
+    candidate: str,
+    device,
+    use_amp: bool,
+    noise_protocol: str | None = None,
+):
     def run(image: np.ndarray) -> np.ndarray:
-        ensemble = _get_ensemble(network, candidate, device)
+        ensemble = _get_ensemble(network, candidate, device, noise_protocol)
         return ensemble.predict(image, use_amp=use_amp)
 
     return run
 
 
-def _make_network_batch_callable(network: str, candidate: str, device, use_amp: bool):
+def _make_network_batch_callable(
+    network: str,
+    candidate: str,
+    device,
+    use_amp: bool,
+    noise_protocol: str | None = None,
+):
     def run_batch(images: list[np.ndarray]) -> list[np.ndarray]:
-        ensemble = _get_ensemble(network, candidate, device)
+        ensemble = _get_ensemble(network, candidate, device, noise_protocol)
         return ensemble.predict_many(
             images, use_amp=use_amp, batch_size=NETWORK_EVAL_BATCH_SIZE
         )
@@ -660,6 +1216,7 @@ def _make_network_batch_callable(network: str, candidate: str, device, use_amp: 
 def build_scenario_methods(
     scenario_id: str,
     profile: dict | None = None,
+    noise_protocol: str | None = None,
 ) -> list[dict]:
     """Construct all method definitions and callables for one Stage V scenario."""
     from src.config import get_profile
@@ -671,9 +1228,9 @@ def build_scenario_methods(
     elif isinstance(profile, str):
         profile = get_profile(profile)
     definition = SCENARIO_DEFINITIONS[scenario_id]
-    condition = definition["input_condition"]
     device = get_device(profile["device"])
     use_amp = bool(profile.get("mixed_precision", False)) and device.type == "cuda"
+    mixed_protocol = _is_mixed_noise_protocol(noise_protocol)
     methods: list[dict] = []
 
     if definition["classical_kind"] is not None:
@@ -681,10 +1238,17 @@ def build_scenario_methods(
         families = (
             ENHANCEMENT_FILTERS if kind == "enhancement" else DENOISING_FILTERS
         )
-        condition_tag = "dark" if kind == "enhancement" else f"noisy_only_{PRIMARY_STRENGTH}"
+        if mixed_protocol:
+            condition_tag = "dark" if kind == "enhancement" else f"noisy_only_{MIXED_STRENGTH}"
+        else:
+            condition_tag = "dark" if kind == "enhancement" else f"noisy_only_{PRIMARY_STRENGTH}"
         for family in families:
-            params = _load_filter_params(kind, family, condition_tag)
-            params_path = _params_path(kind, family, condition_tag)
+            params = _load_filter_params(
+                kind, family, condition_tag, noise_protocol=noise_protocol
+            )
+            params_path = _protocol_params_path(
+                kind, family, condition_tag, noise_protocol=noise_protocol
+            )
             methods.append(
                 {
                     "method": f"classical_{family}",
@@ -698,18 +1262,35 @@ def build_scenario_methods(
                         "filter": family,
                         "params": params,
                         "params_path": _relative_path(params_path),
+                        "source_protocol": (
+                            MIXED_NOISE_PROTOCOL if mixed_protocol else "medium"
+                        ),
                     },
                     "callable": _make_filter_callable(kind, family, params),
                 }
             )
     else:
         order = definition["pipeline_order"]
-        for spec in build_pipeline_specs():
+        if mixed_protocol:
+            tuning_summary_path = MIXED_TUNING_RESULTS / "summary.json"
+            if not tuning_summary_path.exists():
+                raise FileNotFoundError(
+                    f"Missing mixed Stage III tuning summary: {tuning_summary_path}"
+                )
+            pipeline_specs = build_pipeline_specs(load_json(tuning_summary_path))
+        else:
+            pipeline_specs = build_pipeline_specs()
+        for spec in pipeline_specs:
             if spec["order"] != order:
                 continue
-            params_path = _pipeline_params_path(spec["pipeline_id"])
+            params_path = _protocol_pipeline_params_path(
+                spec["pipeline_id"], noise_protocol=noise_protocol
+            )
             if not params_path.exists():
-                run_stage_v_pipeline_tuning(profile=profile, force=False)
+                if mixed_protocol:
+                    run_mixed_pipeline_tuning(profile=profile, force=False)
+                else:
+                    run_stage_v_pipeline_tuning(profile=profile, force=False)
             payload = load_json(params_path)
             steps = payload["steps"]
             first_short = SHORT_FILTER_LABELS.get(steps[0]["filter"], steps[0]["filter"])
@@ -727,46 +1308,94 @@ def build_scenario_methods(
                         "order": spec["order"],
                         "steps": steps,
                         "params_path": _relative_path(params_path),
+                        "source_protocol": (
+                            MIXED_NOISE_PROTOCOL if mixed_protocol else "medium"
+                        ),
                     },
                     "callable": _make_pipeline_callable(steps),
                 }
             )
 
-    for entry in SCENARIO_NETWORKS[scenario_id]:
+    network_entries: list[tuple[tuple, str | None, bool, str]] = []
+    if mixed_protocol:
+        for entry in MIXED_SCENARIO_NETWORKS[scenario_id]:
+            network_entries.append((entry, MIXED_NOISE_PROTOCOL, False, "_mixed"))
+        for entry in SCENARIO_NETWORKS[scenario_id]:
+            network_entries.append((entry, None, True, ""))
+    else:
+        for entry in SCENARIO_NETWORKS[scenario_id]:
+            network_entries.append((entry, None, False, ""))
+
+    for entry, variant_protocol, is_reference, method_suffix in network_entries:
         if len(entry) == 2:
             network, candidate = entry
             short = _variant_short_name(candidate)
-            variant = NETWORK_VARIANTS[(network, candidate)]
+            variant = _network_variant(network, candidate, variant_protocol)
+            method_label = (
+                f"Medium-trained {variant['label']}"
+                if is_reference
+                else variant["label"]
+            )
+            short_label = (
+                f"Medium {variant['short_label']}"
+                if is_reference
+                else variant["short_label"]
+            )
+            details = _network_details(network, candidate, variant_protocol)
+            if is_reference:
+                details["reference_baseline"] = True
+            if (
+                mixed_protocol
+                and not is_reference
+                and (scenario_id, network, candidate)
+                in MIXED_OUT_OF_CONDITION_NETWORKS
+            ):
+                details["out_of_condition"] = True
+                method_label = f"{method_label} (out-of-condition reference)"
             methods.append(
                 {
-                    "method": f"cnn_{network}_{short}",
-                    "method_label": variant["label"],
-                    "short_label": variant["short_label"],
+                    "method": f"cnn_{network}_{short}{method_suffix}",
+                    "method_label": method_label,
+                    "short_label": short_label,
                     "group": "network",
                     "family": network,
-                    "details": _network_details(network, candidate),
-                    "callable": _make_network_callable(network, candidate, device, use_amp),
+                    "details": details,
+                    "callable": _make_network_callable(
+                        network,
+                        candidate,
+                        device,
+                        use_amp,
+                        variant_protocol,
+                    ),
                     "batch_callable": _make_network_batch_callable(
-                        network, candidate, device, use_amp
+                        network,
+                        candidate,
+                        device,
+                        use_amp,
+                        variant_protocol,
                     ),
                 }
             )
         else:
             first_network, second_network, candidate = entry
             short = _variant_short_name(candidate)
-            first_variant = NETWORK_VARIANTS[(first_network, candidate)]
-            second_variant = NETWORK_VARIANTS[(second_network, candidate)]
+            first_variant = _network_variant(
+                first_network, candidate, variant_protocol
+            )
+            second_variant = _network_variant(
+                second_network, candidate, variant_protocol
+            )
             first_callable = _make_network_callable(
-                first_network, candidate, device, use_amp
+                first_network, candidate, device, use_amp, variant_protocol
             )
             second_callable = _make_network_callable(
-                second_network, candidate, device, use_amp
+                second_network, candidate, device, use_amp, variant_protocol
             )
             first_batch_callable = _make_network_batch_callable(
-                first_network, candidate, device, use_amp
+                first_network, candidate, device, use_amp, variant_protocol
             )
             second_batch_callable = _make_network_batch_callable(
-                second_network, candidate, device, use_amp
+                second_network, candidate, device, use_amp, variant_protocol
             )
 
             def run_cascade(image: np.ndarray, first=first_callable, second=second_callable):
@@ -779,24 +1408,35 @@ def build_scenario_methods(
             ):
                 return second(first(images))
 
+            method_label = (
+                f"{first_variant['label'].replace(' ensemble', '')} then "
+                f"{second_variant['short_label']} ensemble"
+            )
+            short_label = (
+                f"{first_variant['short_label']} then {second_variant['short_label']}"
+            )
+            if is_reference:
+                method_label = f"Medium-trained {method_label}"
+                short_label = f"Medium {short_label}"
+            first_details = _network_details(
+                first_network, candidate, variant_protocol
+            )
+            second_details = _network_details(
+                second_network, candidate, variant_protocol
+            )
+            if is_reference:
+                first_details["reference_baseline"] = True
+                second_details["reference_baseline"] = True
             methods.append(
                 {
-                    "method": f"cnn_{first_network}_then_{second_network}_{short}",
-                    "method_label": (
-                        f"{first_variant['label'].replace(' ensemble', '')} then "
-                        f"{second_variant['short_label']} ensemble"
-                    ),
-                    "short_label": (
-                        f"{first_variant['short_label']} then {second_variant['short_label']}"
-                    ),
+                    "method": f"cnn_{first_network}_then_{second_network}_{short}{method_suffix}",
+                    "method_label": method_label,
+                    "short_label": short_label,
                     "group": "network",
                     "family": "cascade",
                     "details": {
                         "method_type": "network_cascade",
-                        "steps": [
-                            _network_details(first_network, candidate),
-                            _network_details(second_network, candidate),
-                        ],
+                        "steps": [first_details, second_details],
                     },
                     "callable": run_cascade,
                     "batch_callable": run_cascade_batch,
@@ -862,12 +1502,14 @@ def _method_cache_paths(
     scenario_id: str,
     method: dict,
     noise_strength: str = PRIMARY_STRENGTH,
+    noise_protocol: str | None = None,
 ) -> tuple[Path, Path]:
     if noise_strength == PRIMARY_STRENGTH:
         stem = f"{scenario_id}__{method['method']}"
     else:
         stem = f"{scenario_id}__{noise_strength}__{method['method']}"
-    return METHOD_CACHE_DIR / f"{stem}.csv", METHOD_CACHE_DIR / f"{stem}.json"
+    cache_dir = _stage_v_dir(noise_protocol) / "method_cache"
+    return cache_dir / f"{stem}.csv", cache_dir / f"{stem}.json"
 
 
 def _method_cache_signature(
@@ -876,6 +1518,7 @@ def _method_cache_signature(
     profile: dict,
     test_rows: pd.DataFrame,
     noise_strength: str = PRIMARY_STRENGTH,
+    noise_protocol: str | None = None,
 ) -> str:
     payload = {
         "scenario": scenario_id,
@@ -888,6 +1531,8 @@ def _method_cache_signature(
     }
     if noise_strength != PRIMARY_STRENGTH:
         payload["noise_strength"] = noise_strength
+    if _is_mixed_noise_protocol(noise_protocol):
+        payload["noise_protocol"] = MIXED_NOISE_PROTOCOL
     return config_hash(payload)
 
 
@@ -896,8 +1541,11 @@ def _load_cached_method(
     method: dict,
     signature: str,
     noise_strength: str = PRIMARY_STRENGTH,
+    noise_protocol: str | None = None,
 ) -> tuple[pd.DataFrame, dict] | None:
-    csv_path, meta_path = _method_cache_paths(scenario_id, method, noise_strength)
+    csv_path, meta_path = _method_cache_paths(
+        scenario_id, method, noise_strength, noise_protocol
+    )
     if not csv_path.exists() or not meta_path.exists():
         return None
     meta = load_json(meta_path)
@@ -915,9 +1563,13 @@ def _save_cached_method(
     frame: pd.DataFrame,
     timing: dict,
     noise_strength: str = PRIMARY_STRENGTH,
+    noise_protocol: str | None = None,
 ) -> None:
-    ensure_dir(METHOD_CACHE_DIR)
-    csv_path, meta_path = _method_cache_paths(scenario_id, method, noise_strength)
+    cache_dir = _stage_v_dir(noise_protocol) / "method_cache"
+    ensure_dir(cache_dir)
+    csv_path, meta_path = _method_cache_paths(
+        scenario_id, method, noise_strength, noise_protocol
+    )
     frame.to_csv(csv_path, index=False)
     save_json(
         {
@@ -925,6 +1577,9 @@ def _save_cached_method(
             "scenario": scenario_id,
             "method": method["method"],
             "noise_strength": noise_strength,
+            "noise_protocol": (
+                MIXED_NOISE_PROTOCOL if _is_mixed_noise_protocol(noise_protocol) else "medium"
+            ),
             "timing": timing,
         },
         meta_path,
@@ -1070,6 +1725,7 @@ def _evaluate_methods(
     noise_strength: str = PRIMARY_STRENGTH,
     timings_override: dict[str, dict] | None = None,
     force: bool = False,
+    noise_protocol: str | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, dict]]:
     device = get_device(profile["device"])
     records: list[dict] = []
@@ -1078,10 +1734,19 @@ def _evaluate_methods(
     try:
         for method in methods:
             signature = _method_cache_signature(
-                scenario_id, method, profile, test_rows, noise_strength
+                scenario_id,
+                method,
+                profile,
+                test_rows,
+                noise_strength,
+                noise_protocol,
             )
             cached = None if force else _load_cached_method(
-                scenario_id, method, signature, noise_strength
+                scenario_id,
+                method,
+                signature,
+                noise_strength,
+                noise_protocol,
             )
             if cached is not None:
                 frame, timing = cached
@@ -1154,7 +1819,13 @@ def _evaluate_methods(
                         "device": str(timing_device),
                     }
                 _save_cached_method(
-                    scenario_id, method, signature, frame, timing, noise_strength
+                    scenario_id,
+                    method,
+                    signature,
+                    frame,
+                    timing,
+                    noise_strength,
+                    noise_protocol,
                 )
             if timings_override and method["method"] in timings_override:
                 timing = timings_override[method["method"]]
@@ -1198,10 +1869,378 @@ def _load_strength_inputs(
     return input_column, input_images, input_paths, target_images
 
 
+def _public_methods_with_timings(
+    methods: list[dict], timings: dict[str, dict]
+) -> list[dict]:
+    public_methods = []
+    for method in methods:
+        info = _method_public_info(method)
+        info["timing"] = timings[method["method"]]
+        public_methods.append(info)
+    return public_methods
+
+
+def _summary_metric_dict(records: pd.DataFrame) -> dict[str, dict]:
+    return {
+        row["method"]: {
+            "method_label": row["method_label"],
+            "group": row["group"],
+            "family": row["family"],
+            "psnr_mean": float(row["psnr_mean"]),
+            "psnr_std": float(row["psnr_std"]),
+            "ssim_mean": float(row["ssim_mean"]),
+            "ssim_std": float(row["ssim_std"]),
+            "lpips_mean": float(row["lpips_mean"]),
+            "lpips_std": float(row["lpips_std"]),
+            "inference_ms": float(row["inference_ms"]),
+            "n_images": int(row["n_images"]),
+        }
+        for _, row in records.iterrows()
+    }
+
+
+def _measure_method_timings_once(
+    methods: list[dict],
+    test_rows: pd.DataFrame,
+    input_images: list[np.ndarray],
+    profile: dict,
+) -> dict[str, dict]:
+    """Measure median inference time once per method using the first test image."""
+    device = get_device(profile["device"])
+    timings: dict[str, dict] = {}
+    timing_image = input_images[0]
+    image_id = str(test_rows.iloc[0]["image_id"])
+    for method in methods:
+        timing_device = device if method["group"] == "network" else "cpu"
+        timing_result = time_inference(
+            method["callable"],
+            timing_image,
+            device=timing_device,
+            warmup=TIMING_WARMUP,
+            repeats=TIMING_REPEATS,
+        )
+        timings[method["method"]] = {
+            "time_ms": timing_result["time_ms"],
+            "time_mean_ms": timing_result["time_mean_ms"],
+            "time_std_ms": timing_result["time_std_ms"],
+            "warmup": TIMING_WARMUP,
+            "repeats": TIMING_REPEATS,
+            "timing_image_id": image_id,
+            "device": str(timing_device),
+        }
+    return timings
+
+
+def _mixed_scenario_input_label(definition: dict) -> str:
+    return str(definition["input_label"]).replace("(medium)", "(mixed)")
+
+
+def _evaluate_mixed_dark_scenario(
+    scenario_id: str,
+    profile: dict,
+    test_rows: pd.DataFrame,
+    methods: list[dict],
+    output_dir: Path,
+    force: bool,
+) -> dict:
+    definition = SCENARIO_DEFINITIONS[scenario_id]
+    condition = definition["input_condition"]
+    input_column, input_images, input_paths, target_images = _load_strength_inputs(
+        test_rows, condition, PRIMARY_STRENGTH
+    )
+    timings = _measure_method_timings_once(methods, test_rows, input_images, profile)
+    per_image, aggregate, timings = _evaluate_methods(
+        scenario_id,
+        test_rows,
+        methods,
+        input_images,
+        input_paths,
+        target_images,
+        profile,
+        noise_strength=PRIMARY_STRENGTH,
+        timings_override=timings,
+        force=force,
+        noise_protocol=MIXED_NOISE_PROTOCOL,
+    )
+    per_image.to_csv(output_dir / f"{scenario_id}.csv", index=False)
+    aggregate.to_csv(output_dir / f"{scenario_id}_aggregate.csv", index=False)
+    public_methods = _public_methods_with_timings(methods, timings)
+    overall = aggregate.loc[aggregate["dataset_source"] == "overall"].copy()
+    summary = {
+        "status": "complete",
+        "protocol": MIXED_NOISE_PROTOCOL,
+        "noise_protocol": MIXED_NOISE_PROTOCOL,
+        "scenario": scenario_id,
+        "number": definition["number"],
+        "title": definition["title"],
+        "scope": "locked_test",
+        "input_condition": condition,
+        "input_column": input_column,
+        "input_label": definition["input_label"],
+        "noise_strength": None,
+        "noise_strengths": [],
+        "target": "clean_normal",
+        "n_images": int(len(test_rows)),
+        "dataset_counts": test_rows["dataset_source"].value_counts().sort_index().to_dict(),
+        "timing_protocol": {
+            "warmup": TIMING_WARMUP,
+            "repeats": TIMING_REPEATS,
+            "batch_size": 1,
+            "statistic": "median",
+            "io_excluded": True,
+            "measured_once_per_method": True,
+        },
+        "protocol_details": {
+            "v1_reference_scenario": True,
+            "retuned_on_test": False,
+            "parameter_source": "mixed-tuned Stage III-M dark enhancement parameters",
+            "network_source": (
+                "mixed-trained Stage IV-M enhancer/joint ensembles plus "
+                "medium-trained reference ensembles"
+            ),
+        },
+        "methods": public_methods,
+        "aggregate": aggregate.to_dict(orient="records"),
+        "overall": _summary_metric_dict(overall),
+        "by_dataset_source": {
+            str(source): _summary_metric_dict(
+                aggregate.loc[aggregate["dataset_source"] == source]
+            )
+            for source in sorted(aggregate["dataset_source"].unique().tolist())
+            if source != "overall"
+        },
+    }
+    save_json(summary, output_dir / f"{scenario_id}.json")
+    return summary
+
+
+def _evaluate_mixed_noisy_scenario(
+    scenario_id: str,
+    profile: dict,
+    test_rows: pd.DataFrame,
+    methods: list[dict],
+    output_dir: Path,
+    force: bool,
+) -> dict:
+    definition = SCENARIO_DEFINITIONS[scenario_id]
+    condition = definition["input_condition"]
+    strength_frames: dict[str, pd.DataFrame] = {}
+    timings: dict[str, dict] | None = None
+    for strength in STRENGTHS:
+        input_column, input_images, input_paths, target_images = _load_strength_inputs(
+            test_rows, condition, strength
+        )
+        if timings is None:
+            timings = _measure_method_timings_once(
+                methods, test_rows, input_images, profile
+            )
+        per_image, aggregate, _ = _evaluate_methods(
+            scenario_id,
+            test_rows,
+            methods,
+            input_images,
+            input_paths,
+            target_images,
+            profile,
+            noise_strength=strength,
+            timings_override=timings,
+            force=force,
+            noise_protocol=MIXED_NOISE_PROTOCOL,
+        )
+        per_image.insert(1, "noise_strength", strength)
+        per_image.to_csv(output_dir / f"{scenario_id}_{strength}.csv", index=False)
+        aggregate.to_csv(
+            output_dir / f"{scenario_id}_{strength}_aggregate.csv", index=False
+        )
+        strength_frames[strength] = per_image
+    assert timings is not None
+    combined = pd.concat([strength_frames[s] for s in STRENGTHS], ignore_index=True)
+    combined = combined[
+        [
+            "scenario",
+            "noise_strength",
+            "method",
+            "group",
+            "family",
+            "image_id",
+            "dataset_source",
+            "psnr",
+            "ssim",
+            "lpips",
+        ]
+    ]
+    expected_rows = len(methods) * len(STRENGTHS) * int(len(test_rows))
+    if len(combined) != expected_rows:
+        raise ValueError(
+            f"Mixed Stage V row mismatch for {scenario_id}: "
+            f"expected {expected_rows}, got {len(combined)}"
+        )
+    combined.to_csv(
+        output_dir / f"{scenario_id}_robustness_per_image.csv", index=False
+    )
+    mixed = (
+        combined.groupby(
+            ["scenario", "method", "group", "family", "image_id", "dataset_source"],
+            as_index=False,
+            sort=False,
+        )[["psnr", "ssim", "lpips"]]
+        .mean()
+    )
+    aggregate_frames = []
+    for strength in (*STRENGTHS, MIXED_STRENGTH):
+        frame = (
+            mixed
+            if strength == MIXED_STRENGTH
+            else combined.loc[combined["noise_strength"] == strength]
+        )
+        aggregate = _aggregate_method_rows(
+            frame.to_dict(orient="records"), methods, timings
+        )
+        aggregate.insert(1, "noise_strength", strength)
+        aggregate_frames.append(aggregate)
+    robustness_aggregate = pd.concat(aggregate_frames, ignore_index=True)
+    robustness_aggregate.to_csv(
+        output_dir / f"{scenario_id}_robustness_aggregate.csv", index=False
+    )
+    mixed_aggregate = robustness_aggregate.loc[
+        robustness_aggregate["noise_strength"] == MIXED_STRENGTH
+    ].drop(columns="noise_strength").reset_index(drop=True)
+    mixed_aggregate.to_csv(output_dir / f"{scenario_id}_aggregate.csv", index=False)
+    mixed.to_csv(output_dir / f"{scenario_id}.csv", index=False)
+    worst = _compute_worst_strength_table(robustness_aggregate)
+    worst.to_csv(output_dir / f"{scenario_id}_robustness_worst.csv", index=False)
+
+    public_methods = _public_methods_with_timings(methods, timings)
+    overall = mixed_aggregate.loc[
+        mixed_aggregate["dataset_source"] == "overall"
+    ].copy()
+    summary = {
+        "status": "complete",
+        "protocol": MIXED_NOISE_PROTOCOL,
+        "noise_protocol": MIXED_NOISE_PROTOCOL,
+        "scenario": scenario_id,
+        "number": definition["number"],
+        "title": definition["title"],
+        "scope": "locked_test",
+        "input_condition": condition,
+        "input_column": get_input_column(condition, PRIMARY_STRENGTH),
+        "input_label": _mixed_scenario_input_label(definition),
+        "noise_strength": MIXED_STRENGTH,
+        "noise_strengths": list(STRENGTHS),
+        "mixed_strength": MIXED_STRENGTH,
+        "target": "clean_normal",
+        "n_images": int(len(test_rows)),
+        "dataset_counts": test_rows["dataset_source"].value_counts().sort_index().to_dict(),
+        "timing_protocol": {
+            "warmup": TIMING_WARMUP,
+            "repeats": TIMING_REPEATS,
+            "batch_size": 1,
+            "statistic": "median",
+            "io_excluded": True,
+            "measured_once_per_method": True,
+        },
+        "protocol_details": {
+            "retuned_on_test": False,
+            "parameter_source": "mixed-tuned Stage III-M parameters",
+            "network_source": (
+                "mixed-trained Stage IV-M ensembles plus medium-trained reference ensembles"
+            ),
+            "mixed": (
+                "equal-weight per-image macro-average across low, medium, and high "
+                "before aggregation; n_images stays 215"
+            ),
+            "primary_strength": MIXED_STRENGTH,
+            "inference_time_policy": (
+                "measured once per method on the first low-strength test image and "
+                "reused for all noise strengths"
+            ),
+        },
+        "methods": public_methods,
+        "aggregate": mixed_aggregate.to_dict(orient="records"),
+        "overall": _summary_metric_dict(overall),
+        "by_dataset_source": {
+            str(source): _summary_metric_dict(
+                mixed_aggregate.loc[mixed_aggregate["dataset_source"] == source]
+            )
+            for source in sorted(mixed_aggregate["dataset_source"].unique().tolist())
+            if source != "overall"
+        },
+        "robustness": {
+            "noise_strengths": list(STRENGTHS),
+            "mixed_strength": MIXED_STRENGTH,
+            "retuned": False,
+            "worst_strength": worst.to_dict(orient="records"),
+            "aggregate_file": _relative_path(
+                output_dir / f"{scenario_id}_robustness_aggregate.csv"
+            ),
+        },
+    }
+    save_json(summary, output_dir / f"{scenario_id}.json")
+    save_json(
+        {
+            "status": "complete",
+            "protocol": MIXED_NOISE_PROTOCOL,
+            "scenario": scenario_id,
+            "noise_strengths": list(STRENGTHS),
+            "mixed_strength": MIXED_STRENGTH,
+            "retuned": False,
+            "aggregate": robustness_aggregate.to_dict(orient="records"),
+            "worst_strength": worst.to_dict(orient="records"),
+        },
+        output_dir / f"{scenario_id}_robustness.json",
+    )
+    return summary
+
+
+def _evaluate_mixed_scenario(
+    scenario_id: str,
+    profile: dict,
+    force: bool = False,
+) -> dict:
+    definition = SCENARIO_DEFINITIONS[scenario_id]
+    if definition["pipeline_order"] is not None:
+        run_mixed_pipeline_tuning(profile=profile, force=False)
+    output_dir = ensure_dir(MIXED_STAGE_V_RESULTS)
+    _, test_rows = _prepare_test_rows(profile)
+    methods = build_scenario_methods(
+        scenario_id, profile=profile, noise_protocol=MIXED_NOISE_PROTOCOL
+    )
+    logger.info(
+        "Mixed Stage V %s: %d test images, %d methods, protocol %s",
+        scenario_id,
+        len(test_rows),
+        len(methods),
+        MIXED_NOISE_PROTOCOL,
+    )
+    if definition["input_condition"] == "dark":
+        summary = _evaluate_mixed_dark_scenario(
+            scenario_id, profile, test_rows, methods, output_dir, force
+        )
+    else:
+        summary = _evaluate_mixed_noisy_scenario(
+            scenario_id, profile, test_rows, methods, output_dir, force
+        )
+    write_mixed_stage_v_overall_summary()
+    if definition["input_condition"] != "dark":
+        write_mixed_stage_v_robustness_summary()
+    try:
+        from src.experiments.reporting import plot_stage_v_scenario
+
+        plot_stage_v_scenario(scenario_id, noise_protocol=MIXED_NOISE_PROTOCOL)
+        if definition["input_condition"] != "dark":
+            from src.experiments.reporting import plot_stage_v_robustness
+
+            plot_stage_v_robustness(scenario_id, noise_protocol=MIXED_NOISE_PROTOCOL)
+    except Exception as error:  # pragma: no cover - plotting failure should not lose results
+        logger.warning("Mixed Stage V plotting failed for %s: %s", scenario_id, error)
+    return summary
+
+
 def evaluate_scenario(
     scenario_id: str,
     profile: dict | None = None,
     force: bool = False,
+    noise_protocol: str | None = None,
 ) -> dict:
     """Evaluate all methods for one scenario on the locked test split."""
     from src.config import get_profile
@@ -1212,6 +2251,8 @@ def evaluate_scenario(
         profile = get_profile()
     elif isinstance(profile, str):
         profile = get_profile(profile)
+    if _is_mixed_noise_protocol(noise_protocol):
+        return _evaluate_mixed_scenario(scenario_id, profile, force=force)
     definition = SCENARIO_DEFINITIONS[scenario_id]
     if definition["pipeline_order"] is not None:
         run_stage_v_pipeline_tuning(profile=profile, force=False)
@@ -1244,12 +2285,7 @@ def evaluate_scenario(
     per_image.to_csv(output_dir / f"{scenario_id}.csv", index=False)
     aggregate.to_csv(output_dir / f"{scenario_id}_aggregate.csv", index=False)
 
-    public_methods = []
-    for method in methods:
-        info = _method_public_info(method)
-        info["timing"] = timings[method["method"]]
-        public_methods.append(info)
-
+    public_methods = _public_methods_with_timings(methods, timings)
     overall_aggregate = aggregate.loc[aggregate["dataset_source"] == "overall"].copy()
     summary = {
         "status": "complete",
@@ -1273,39 +2309,11 @@ def evaluate_scenario(
         },
         "methods": public_methods,
         "aggregate": aggregate.to_dict(orient="records"),
-        "overall": {
-            row["method"]: {
-                "method_label": row["method_label"],
-                "group": row["group"],
-                "family": row["family"],
-                "psnr_mean": float(row["psnr_mean"]),
-                "psnr_std": float(row["psnr_std"]),
-                "ssim_mean": float(row["ssim_mean"]),
-                "ssim_std": float(row["ssim_std"]),
-                "lpips_mean": float(row["lpips_mean"]),
-                "lpips_std": float(row["lpips_std"]),
-                "inference_ms": float(row["inference_ms"]),
-                "n_images": int(row["n_images"]),
-            }
-            for _, row in overall_aggregate.iterrows()
-        },
+        "overall": _summary_metric_dict(overall_aggregate),
         "by_dataset_source": {
-            str(source): {
-                row["method"]: {
-                    "method_label": row["method_label"],
-                    "group": row["group"],
-                    "family": row["family"],
-                    "psnr_mean": float(row["psnr_mean"]),
-                    "psnr_std": float(row["psnr_std"]),
-                    "ssim_mean": float(row["ssim_mean"]),
-                    "ssim_std": float(row["ssim_std"]),
-                    "lpips_mean": float(row["lpips_mean"]),
-                    "lpips_std": float(row["lpips_std"]),
-                    "inference_ms": float(row["inference_ms"]),
-                    "n_images": int(row["n_images"]),
-                }
-                for _, row in aggregate.loc[aggregate["dataset_source"] == source].iterrows()
-            }
+            str(source): _summary_metric_dict(
+                aggregate.loc[aggregate["dataset_source"] == source]
+            )
             for source in sorted(aggregate["dataset_source"].unique().tolist())
             if source != "overall"
         },
@@ -1513,6 +2521,7 @@ def evaluate_scenario_robustness(
     scenario_id: str,
     profile: dict | str | None = None,
     force: bool = False,
+    noise_protocol: str | None = None,
 ) -> dict:
     """Evaluate one noisy scenario at low/high/mixed without retuning."""
     from src.config import get_profile
@@ -1523,6 +2532,21 @@ def evaluate_scenario_robustness(
         profile = get_profile()
     elif isinstance(profile, str):
         profile = get_profile(profile)
+    if _is_mixed_noise_protocol(noise_protocol):
+        evaluate_scenario(
+            scenario_id,
+            profile=profile,
+            force=force,
+            noise_protocol=MIXED_NOISE_PROTOCOL,
+        )
+        robustness_path = (
+            MIXED_STAGE_V_RESULTS / f"{scenario_id}_robustness.json"
+        )
+        if not robustness_path.exists():
+            raise FileNotFoundError(
+                f"Missing mixed Stage V robustness summary: {robustness_path}"
+            )
+        return load_json(robustness_path)
     primary_json = STAGE_V_DIR / f"{scenario_id}.json"
     primary_csv = STAGE_V_DIR / f"{scenario_id}.csv"
     if not primary_json.exists() or not primary_csv.exists():
@@ -1553,6 +2577,7 @@ def evaluate_scenario_robustness(
 def run_stage_v_robustness(
     profile: dict | str | None = None,
     force: bool = False,
+    noise_protocol: str | None = None,
 ) -> dict:
     """Evaluate low/high/mixed robustness for all noisy scenarios."""
     from src.config import get_profile
@@ -1564,9 +2589,12 @@ def run_stage_v_robustness(
     summaries = {}
     for scenario_id in ROBUSTNESS_SCENARIO_ORDER:
         summaries[scenario_id] = evaluate_scenario_robustness(
-            scenario_id, profile=profile, force=force
+            scenario_id,
+            profile=profile,
+            force=force,
+            noise_protocol=noise_protocol,
         )
-    return write_stage_v_robustness_summary() or {
+    return write_stage_v_robustness_summary(noise_protocol=noise_protocol) or {
         "completed_scenarios": list(summaries.keys())
     }
 
@@ -1575,6 +2603,7 @@ def run_stage_v_scenario(
     scenario_id: str,
     profile: dict | str | None = None,
     force: bool = False,
+    noise_protocol: str | None = None,
 ) -> dict:
     """Public entry point used by notebook scenario cells."""
     from src.config import get_profile
@@ -1583,6 +2612,13 @@ def run_stage_v_scenario(
         profile = get_profile()
     elif isinstance(profile, str):
         profile = get_profile(profile)
+    if _is_mixed_noise_protocol(noise_protocol):
+        return evaluate_scenario(
+            scenario_id,
+            profile=profile,
+            force=force,
+            noise_protocol=MIXED_NOISE_PROTOCOL,
+        )
     if SCENARIO_DEFINITIONS[scenario_id]["pipeline_order"] is not None:
         run_stage_v_pipeline_tuning(profile=profile, force=False)
     summary = evaluate_scenario(scenario_id, profile=profile, force=force)
@@ -1593,11 +2629,15 @@ def run_stage_v_scenario(
     return summary
 
 
-def write_stage_v_overall_summary() -> dict | None:
+def write_stage_v_overall_summary(
+    noise_protocol: str | None = None,
+) -> dict | None:
+    mixed_protocol = _is_mixed_noise_protocol(noise_protocol)
+    output_dir = _stage_v_dir(noise_protocol)
     records = []
     completed = []
     for scenario_id in SCENARIO_ORDER:
-        path = STAGE_V_DIR / f"{scenario_id}_aggregate.csv"
+        path = output_dir / f"{scenario_id}_aggregate.csv"
         if not path.exists():
             continue
         frame = pd.read_csv(path)
@@ -1607,22 +2647,40 @@ def write_stage_v_overall_summary() -> dict | None:
     if not records:
         return None
     overall_frame = pd.DataFrame(records)
-    overall_frame.to_csv(ALL_METHODS_OVERALL_PATH, index=False)
+    overall_frame.to_csv(output_dir / "all_methods_overall.csv", index=False)
     summary = {
         "completed_scenarios": completed,
         "scenario_order": list(SCENARIO_ORDER),
         "overall_methods": overall_frame.to_dict(orient="records"),
     }
-    save_json(summary, STAGE_V_SUMMARY_PATH)
+    if mixed_protocol:
+        summary.update(
+            {
+                "protocol": MIXED_NOISE_PROTOCOL,
+                "noise_protocol": MIXED_NOISE_PROTOCOL,
+                "noise_strengths": list(STRENGTHS),
+                "mixed_strength": MIXED_STRENGTH,
+                "scope": "locked_test",
+            }
+        )
+    save_json(summary, output_dir / "summary.json")
     return summary
 
 
-def write_stage_v_robustness_summary() -> dict | None:
+def write_mixed_stage_v_overall_summary() -> dict | None:
+    return write_stage_v_overall_summary(noise_protocol=MIXED_NOISE_PROTOCOL)
+
+
+def write_stage_v_robustness_summary(
+    noise_protocol: str | None = None,
+) -> dict | None:
+    mixed_protocol = _is_mixed_noise_protocol(noise_protocol)
+    output_dir = _stage_v_dir(noise_protocol)
     records = []
     worst_records = []
     completed = []
     for scenario_id in ROBUSTNESS_SCENARIO_ORDER:
-        path = STAGE_V_DIR / f"{scenario_id}_robustness_aggregate.csv"
+        path = output_dir / f"{scenario_id}_robustness_aggregate.csv"
         if not path.exists():
             continue
         frame = pd.read_csv(path)
@@ -1630,7 +2688,7 @@ def write_stage_v_robustness_summary() -> dict | None:
             frame.loc[frame["dataset_source"] == "overall"].to_dict(orient="records")
         )
         completed.append(scenario_id)
-        worst_path = STAGE_V_DIR / f"{scenario_id}_robustness_worst.csv"
+        worst_path = output_dir / f"{scenario_id}_robustness_worst.csv"
         if worst_path.exists():
             worst_frame = pd.read_csv(worst_path)
             worst_records.extend(
@@ -1641,10 +2699,22 @@ def write_stage_v_robustness_summary() -> dict | None:
     if not records:
         return None
     summary_frame = pd.DataFrame(records)
-    summary_frame.to_csv(ALL_METHODS_ROBUSTNESS_PATH, index=False)
+    summary_frame.to_csv(output_dir / "all_methods_robustness.csv", index=False)
     worst_all = pd.DataFrame(worst_records)
     if not worst_all.empty:
-        worst_all.to_csv(ALL_METHODS_ROBUSTNESS_WORST_PATH, index=False)
+        worst_all.to_csv(
+            output_dir / "all_methods_robustness_worst.csv", index=False
+        )
+    parameter_source = (
+        "mixed-tuned Stage III-M classical/pipeline parameters and mixed-trained "
+        "Stage IV-M network ensembles evaluated with medium-trained reference "
+        "ensembles unchanged at all strengths"
+        if mixed_protocol
+        else (
+            "medium-selected classical parameters, pipeline parameters, and "
+            "network ensembles evaluated unchanged at all strengths"
+        )
+    )
     summary = {
         "completed_scenarios": completed,
         "scenario_order": list(ROBUSTNESS_SCENARIO_ORDER),
@@ -1652,10 +2722,7 @@ def write_stage_v_robustness_summary() -> dict | None:
         "mixed_strength": MIXED_STRENGTH,
         "protocol": {
             "retuned": False,
-            "parameter_source": (
-                "medium-selected classical parameters, pipeline parameters, and "
-                "network ensembles evaluated unchanged at all strengths"
-            ),
+            "parameter_source": parameter_source,
             "mixed": (
                 "equal-weight macro-average across low, medium, and high per image "
                 "before aggregation; n_images stays 215"
@@ -1664,13 +2731,156 @@ def write_stage_v_robustness_summary() -> dict | None:
         "overall_methods": summary_frame.to_dict(orient="records"),
         "worst_strength": worst_all.to_dict(orient="records"),
     }
-    save_json(summary, ROBUSTNESS_SUMMARY_PATH)
+    if mixed_protocol:
+        summary["protocol"]["noise_protocol"] = MIXED_NOISE_PROTOCOL
+        summary["protocol"]["parameter_sources"] = {
+            "classical": "outputs/params/mixed/",
+            "networks": "outputs/checkpoints/mixed_noise/",
+            "medium_reference_networks": "outputs/checkpoints/",
+        }
+        summary["protocol"]["inference_time_policy"] = (
+            "measured once per method and reused across low/medium/high/mixed"
+        )
+    save_json(summary, output_dir / "robustness_summary.json")
     return summary
+
+
+def write_mixed_stage_v_robustness_summary() -> dict | None:
+    return write_stage_v_robustness_summary(noise_protocol=MIXED_NOISE_PROTOCOL)
+
+
+def write_mixed_stage_v_comparison() -> dict:
+    """Build mixed-vs-medium comparison tables from Stage V result artifacts."""
+    output_dir = ensure_dir(MIXED_STAGE_V_RESULTS)
+    mixed_overall_path = output_dir / "all_methods_overall.csv"
+    mixed_robustness_path = output_dir / "all_methods_robustness.csv"
+    medium_overall_path = STAGE_V_DIR / "all_methods_overall.csv"
+    medium_robustness_path = STAGE_V_DIR / "all_methods_robustness.csv"
+    overall_rows = []
+    for path, result_set, source in (
+        (mixed_overall_path, "mixed_stage_V", "mixed_protocol"),
+        (medium_overall_path, "medium_stage_V", "medium_protocol"),
+    ):
+        if not path.exists():
+            continue
+        frame = pd.read_csv(path)
+        frame.insert(0, "result_set", result_set)
+        frame.insert(1, "result_protocol", source)
+        overall_rows.append(frame)
+    overall = (
+        pd.concat(overall_rows, ignore_index=True)
+        if overall_rows
+        else pd.DataFrame()
+    )
+    overall.to_csv(output_dir / "mixed_vs_medium_overall.csv", index=False)
+
+    robustness_rows = []
+    for path, result_set, source in (
+        (mixed_robustness_path, "mixed_stage_V", "mixed_protocol"),
+        (medium_robustness_path, "medium_stage_V", "medium_protocol"),
+    ):
+        if not path.exists():
+            continue
+        frame = pd.read_csv(path)
+        frame.insert(0, "result_set", result_set)
+        frame.insert(1, "result_protocol", source)
+        robustness_rows.append(frame)
+    robustness = (
+        pd.concat(robustness_rows, ignore_index=True)
+        if robustness_rows
+        else pd.DataFrame()
+    )
+    robustness.to_csv(output_dir / "mixed_vs_medium_robustness.csv", index=False)
+    summary = {
+        "status": "complete" if not overall.empty else "incomplete",
+        "protocol": MIXED_NOISE_PROTOCOL,
+        "noise_strengths": list(STRENGTHS),
+        "mixed_strength": MIXED_STRENGTH,
+        "overall_comparison_rows": int(len(overall)),
+        "robustness_comparison_rows": int(len(robustness)),
+        "mixed_overall_available": mixed_overall_path.exists(),
+        "mixed_robustness_available": mixed_robustness_path.exists(),
+        "medium_overall_available": medium_overall_path.exists(),
+        "medium_robustness_available": medium_robustness_path.exists(),
+        "overall_comparison_path": _relative_path(
+            output_dir / "mixed_vs_medium_overall.csv"
+        ),
+        "robustness_comparison_path": _relative_path(
+            output_dir / "mixed_vs_medium_robustness.csv"
+        ),
+    }
+    save_json(summary, output_dir / "comparison_summary.json")
+    return summary
+
+
+def _run_mixed_stage_v(profile: dict, force: bool = False) -> dict:
+    from src.utils import environment_metadata
+
+    ensure_dir(MIXED_STAGE_V_RESULTS)
+    pipeline_summary = run_mixed_pipeline_tuning(profile=profile, force=force)
+    scenario_summaries = {}
+    for scenario_id in SCENARIO_ORDER:
+        scenario_summaries[scenario_id] = run_stage_v_scenario(
+            scenario_id,
+            profile=profile,
+            force=force,
+            noise_protocol=MIXED_NOISE_PROTOCOL,
+        )
+    overall = write_mixed_stage_v_overall_summary()
+    robustness = write_mixed_stage_v_robustness_summary()
+    comparison = write_mixed_stage_v_comparison()
+    config = _stage_v_config(profile, noise_protocol=MIXED_NOISE_PROTOCOL)
+    config["artifact_root"] = _relative_path(MIXED_STAGE_V_RESULTS)
+    config["parameter_sources"] = {
+        "classical": _relative_path(MIXED_PARAMS),
+        "networks": _relative_path(MIXED_CHECKPOINTS),
+        "medium_reference_networks": _relative_path(CHECKPOINTS),
+    }
+    config["policy"] = {
+        "locked_test_used_once": True,
+        "retuned_on_test": False,
+        "mixed": "equal-weight per-image macro-average across low/medium/high",
+        "inference_time": "measured once per method and reused across strengths",
+    }
+    metadata = {
+        "status": "complete",
+        "protocol": MIXED_NOISE_PROTOCOL,
+        "noise_protocol": MIXED_NOISE_PROTOCOL,
+        "config_hash": config_hash(config),
+        "config": config,
+        "pipeline_tuning_summary": pipeline_summary,
+        "scenario_summaries": list(scenario_summaries.keys()),
+        "comparison": comparison,
+        "robustness": {
+            "noise_strengths": list(STRENGTHS),
+            "mixed_strength": MIXED_STRENGTH,
+            "retuned": False,
+            "completed_scenarios": (
+                robustness["completed_scenarios"] if robustness else []
+            ),
+            "summary_path": _relative_path(
+                MIXED_STAGE_V_RESULTS / "robustness_summary.json"
+            ),
+        },
+        "environment": environment_metadata(),
+    }
+    save_json(metadata, MIXED_STAGE_V_RESULTS / "metadata.json")
+    return {
+        "status": "complete",
+        "protocol": MIXED_NOISE_PROTOCOL,
+        "config_hash": metadata["config_hash"],
+        "pipeline_tuning": pipeline_summary,
+        "scenarios": scenario_summaries,
+        "overall": overall,
+        "robustness": robustness,
+        "comparison": comparison,
+    }
 
 
 def run_stage_v(
     profile: dict | str | None = None,
     force: bool = False,
+    noise_protocol: str | None = None,
 ) -> dict:
     """Run pipeline tuning and all four Stage V scenarios."""
     from src.config import get_profile
@@ -1680,6 +2890,8 @@ def run_stage_v(
         profile = get_profile()
     elif isinstance(profile, str):
         profile = get_profile(profile)
+    if _is_mixed_noise_protocol(noise_protocol):
+        return _run_mixed_stage_v(profile, force=force)
     ensure_dir(STAGE_V_DIR)
     pipeline_summary = run_stage_v_pipeline_tuning(profile=profile, force=force)
     scenario_summaries = {}

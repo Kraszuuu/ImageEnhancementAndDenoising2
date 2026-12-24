@@ -15,6 +15,13 @@ from src.config import (
     DENOISING_FILTERS,
     ENHANCEMENT_FILTERS,
     FIGURES,
+    MIXED_NOISE_PROTOCOL,
+    MIXED_STAGE_IV_FIGURES,
+    MIXED_STAGE_IV_RESULTS,
+    MIXED_STAGE_V_FIGURES,
+    MIXED_STAGE_V_RESULTS,
+    MIXED_TUNING_FIGURES,
+    MIXED_TUNING_RESULTS,
     PARAMS,
     PRIMARY_STRENGTH,
     STRENGTHS,
@@ -391,18 +398,31 @@ STAGE_V_ROBUSTNESS_LABELS = {
 }
 
 
-def _stage_v_paths():
+def _is_mixed_stage_v(noise_protocol: str | None) -> bool:
+    return noise_protocol == MIXED_NOISE_PROTOCOL
+
+
+def _stage_v_results_dir(noise_protocol: str | None = None) -> Path:
     from src.config import RESULTS
 
-    stage_dir = RESULTS / "stage_V"
-    return stage_dir, stage_dir / "figures"
+    return MIXED_STAGE_V_RESULTS if _is_mixed_stage_v(noise_protocol) else RESULTS / "stage_V"
 
 
-def stage_v_display_table(scenario_id: str, dataset_source: str = "overall") -> pd.DataFrame:
+def _stage_v_figures_dir(noise_protocol: str | None = None) -> Path:
+    return MIXED_STAGE_V_FIGURES if _is_mixed_stage_v(noise_protocol) else FIGURES / "stage_V"
+
+
+def _stage_v_paths(noise_protocol: str | None = None):
+    return _stage_v_results_dir(noise_protocol), _stage_v_figures_dir(noise_protocol)
+
+
+def stage_v_display_table(
+    scenario_id: str,
+    dataset_source: str = "overall",
+    noise_protocol: str | None = None,
+) -> pd.DataFrame:
     """Return formatted Stage V metrics for one scenario and dataset source."""
-    from src.config import RESULTS
-
-    path = RESULTS / "stage_V" / f"{scenario_id}_aggregate.csv"
+    path = _stage_v_results_dir(noise_protocol) / f"{scenario_id}_aggregate.csv"
     if not path.exists():
         raise FileNotFoundError(f"Missing Stage V aggregate results: {path}")
     frame = pd.read_csv(path)
@@ -428,13 +448,12 @@ def stage_v_source_table(
     scenario_id: str,
     metric: str = "psnr",
     formatted: bool = True,
+    noise_protocol: str | None = None,
 ) -> pd.DataFrame:
     """Return per-dataset-source Stage V metrics in method-by-source form."""
-    from src.config import RESULTS
-
     if metric not in ("psnr", "ssim", "lpips"):
         raise ValueError(f"Unknown metric: {metric}")
-    path = RESULTS / "stage_V" / f"{scenario_id}_aggregate.csv"
+    path = _stage_v_results_dir(noise_protocol) / f"{scenario_id}_aggregate.csv"
     if not path.exists():
         raise FileNotFoundError(f"Missing Stage V aggregate results: {path}")
     frame = pd.read_csv(path)
@@ -468,12 +487,15 @@ def stage_v_source_table(
     return result
 
 
-def stage_v_pipeline_selection_table() -> pd.DataFrame:
+def stage_v_pipeline_selection_table(noise_protocol: str | None = None) -> pd.DataFrame:
     """Return selected V.3 and V.4 pipeline parameters from validation tuning."""
-    from src.config import RESULTS
     from src.utils import load_json
 
-    path = RESULTS / "stage_V" / "pipeline_tuning_summary.json"
+    path = (
+        MIXED_TUNING_RESULTS / "pipeline_tuning_summary.json"
+        if _is_mixed_stage_v(noise_protocol)
+        else _stage_v_results_dir(noise_protocol) / "pipeline_tuning_summary.json"
+    )
     if not path.exists():
         raise FileNotFoundError(f"Missing Stage V pipeline tuning summary: {path}")
     summary = load_json(path)
@@ -495,11 +517,9 @@ def stage_v_pipeline_selection_table() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def stage_v_overall_table() -> pd.DataFrame:
+def stage_v_overall_table(noise_protocol: str | None = None) -> pd.DataFrame:
     """Return formatted cross-scenario overall metrics table."""
-    from src.config import RESULTS
-
-    path = RESULTS / "stage_V" / "all_methods_overall.csv"
+    path = _stage_v_results_dir(noise_protocol) / "all_methods_overall.csv"
     if not path.exists():
         raise FileNotFoundError(f"Missing Stage V overall results: {path}")
     frame = pd.read_csv(path)
@@ -522,10 +542,11 @@ def stage_v_overall_table() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def _stage_v_robustness_frame(scenario_id: str) -> pd.DataFrame:
-    from src.config import RESULTS
-
-    path = RESULTS / "stage_V" / f"{scenario_id}_robustness_aggregate.csv"
+def _stage_v_robustness_frame(
+    scenario_id: str,
+    noise_protocol: str | None = None,
+) -> pd.DataFrame:
+    path = _stage_v_results_dir(noise_protocol) / f"{scenario_id}_robustness_aggregate.csv"
     if not path.exists():
         raise FileNotFoundError(f"Missing Stage V robustness results: {path}")
     return pd.read_csv(path)
@@ -536,11 +557,12 @@ def stage_v_robustness_metric_table(
     metric: str = "psnr",
     dataset_source: str = "overall",
     formatted: bool = True,
+    noise_protocol: str | None = None,
 ) -> pd.DataFrame:
     """Return method-by-strength Stage V robustness table for one metric."""
     if metric not in ("psnr", "ssim", "lpips"):
         raise ValueError(f"Unknown metric: {metric}")
-    frame = _stage_v_robustness_frame(scenario_id)
+    frame = _stage_v_robustness_frame(scenario_id, noise_protocol)
     subset = frame.loc[frame["dataset_source"] == dataset_source].copy()
     if subset.empty:
         raise ValueError(
@@ -590,11 +612,10 @@ def stage_v_robustness_metric_table(
 def stage_v_robustness_worst_table(
     scenario_id: str,
     dataset_source: str = "overall",
+    noise_protocol: str | None = None,
 ) -> pd.DataFrame:
     """Return formatted worst-strength metrics for each Stage V robustness method."""
-    from src.config import RESULTS
-
-    path = RESULTS / "stage_V" / f"{scenario_id}_robustness_worst.csv"
+    path = _stage_v_results_dir(noise_protocol) / f"{scenario_id}_robustness_worst.csv"
     if not path.exists():
         raise FileNotFoundError(f"Missing Stage V robustness worst results: {path}")
     frame = pd.read_csv(path)
@@ -617,11 +638,10 @@ def stage_v_robustness_worst_table(
 def stage_v_robustness_overall_table(
     dataset_source: str = "overall",
     noise_strength: str = "mixed",
+    noise_protocol: str | None = None,
 ) -> pd.DataFrame:
     """Return formatted cross-scenario Stage V robustness metrics table."""
-    from src.config import RESULTS
-
-    path = RESULTS / "stage_V" / "all_methods_robustness.csv"
+    path = _stage_v_results_dir(noise_protocol) / "all_methods_robustness.csv"
     if not path.exists():
         raise FileNotFoundError(f"Missing Stage V robustness overall results: {path}")
     frame = pd.read_csv(path)
@@ -651,16 +671,17 @@ def stage_v_robustness_overall_table(
     return pd.DataFrame(rows)
 
 
-def plot_stage_v_metrics(scenario_id: str) -> Path:
+def plot_stage_v_metrics(
+    scenario_id: str,
+    noise_protocol: str | None = None,
+) -> Path:
     """Plot overall PSNR vs LPIPS scatter for one Stage V scenario."""
-    from src.config import RESULTS
-
-    path = RESULTS / "stage_V" / f"{scenario_id}_aggregate.csv"
+    path = _stage_v_results_dir(noise_protocol) / f"{scenario_id}_aggregate.csv"
     if not path.exists():
         raise FileNotFoundError(f"Missing Stage V aggregate results: {path}")
     frame = pd.read_csv(path)
     overall = frame.loc[frame["dataset_source"] == "overall"].sort_values("method_order")
-    output_dir = ensure_dir(FIGURES / "stage_V")
+    output_dir = ensure_dir(_stage_v_figures_dir(noise_protocol))
     group_colors = {
         "classical": "#4C72B0",
         "pipeline": "#DD8452",
@@ -699,9 +720,11 @@ def plot_stage_v_metrics(scenario_id: str) -> Path:
     return output_path
 
 
-def plot_stage_v_qualitative(scenario_id: str) -> Path:
+def plot_stage_v_qualitative(
+    scenario_id: str,
+    noise_protocol: str | None = None,
+) -> Path:
     """Plot a three-source qualitative comparison grid for one Stage V scenario."""
-    from src.config import RESULTS
     from src.experiments.scenarios import (
         SCENARIO_DEFINITIONS,
         build_scenario_methods,
@@ -709,14 +732,18 @@ def plot_stage_v_qualitative(scenario_id: str) -> Path:
     )
     from src.utils import load_image_rgb
 
-    summary_path = RESULTS / "stage_V" / f"{scenario_id}.json"
+    summary_path = _stage_v_results_dir(noise_protocol) / f"{scenario_id}.json"
     if not summary_path.exists():
         raise FileNotFoundError(f"Missing Stage V scenario summary: {summary_path}")
     summary = load_json(summary_path)
-    selected_ids = set(_qualitative_method_ids(scenario_id, per_group=2))
+    selected_ids = set(
+        _qualitative_method_ids(scenario_id, per_group=2, noise_protocol=noise_protocol)
+    )
     methods = [
         method
-        for method in build_scenario_methods(scenario_id)
+        for method in build_scenario_methods(
+            scenario_id, noise_protocol=noise_protocol
+        )
         if method["method"] in selected_ids
     ]
     manifest = load_prepared_manifest()
@@ -754,9 +781,10 @@ def plot_stage_v_qualitative(scenario_id: str) -> Path:
                 axis.set_ylabel(f"{source}\n{image_id.split('/')[-1]}", fontsize=7)
             axis.set_xticks([])
             axis.set_yticks([])
-    output_dir = ensure_dir(FIGURES / "stage_V")
+    output_dir = ensure_dir(_stage_v_figures_dir(noise_protocol))
+    stage_label = "Stage V-M" if _is_mixed_stage_v(noise_protocol) else "Stage V"
     fig.suptitle(
-        f"Stage V {SCENARIO_DEFINITIONS[scenario_id]['number']} qualitative grid: {summary['title']}",
+        f"{stage_label} {SCENARIO_DEFINITIONS[scenario_id]['number']} qualitative grid: {summary['title']}",
         fontsize=10,
     )
     fig.tight_layout(rect=(0, 0, 1, 0.96))
@@ -766,8 +794,12 @@ def plot_stage_v_qualitative(scenario_id: str) -> Path:
     return output_path
 
 
-def _robustness_method_ids(scenario_id: str, per_group: int = 2) -> list[str]:
-    frame = _stage_v_robustness_frame(scenario_id)
+def _robustness_method_ids(
+    scenario_id: str,
+    per_group: int = 2,
+    noise_protocol: str | None = None,
+) -> list[str]:
+    frame = _stage_v_robustness_frame(scenario_id, noise_protocol)
     overall = frame.loc[
         (frame["dataset_source"] == "overall")
         & (frame["noise_strength"] == "mixed")
@@ -791,10 +823,15 @@ def _robustness_method_ids(scenario_id: str, per_group: int = 2) -> list[str]:
     return selected
 
 
-def plot_stage_v_robustness(scenario_id: str) -> Path:
+def plot_stage_v_robustness(
+    scenario_id: str,
+    noise_protocol: str | None = None,
+) -> Path:
     """Plot Stage V LPIPS against PSNR across low/medium/high and mixed cases."""
-    frame = _stage_v_robustness_frame(scenario_id)
-    selected_ids = set(_robustness_method_ids(scenario_id, per_group=2))
+    frame = _stage_v_robustness_frame(scenario_id, noise_protocol)
+    selected_ids = set(
+        _robustness_method_ids(scenario_id, per_group=2, noise_protocol=noise_protocol)
+    )
     overall = frame.loc[frame["dataset_source"] == "overall"].copy()
     strength_markers = {
         "low": "^",
@@ -875,7 +912,7 @@ def plot_stage_v_robustness(scenario_id: str) -> Path:
         title_fontsize=8,
         framealpha=0.9,
     )
-    output_dir = ensure_dir(FIGURES / "stage_V")
+    output_dir = ensure_dir(_stage_v_figures_dir(noise_protocol))
     output_path = output_dir / f"{scenario_id}_robustness.png"
     fig.tight_layout()
     fig.savefig(output_path, dpi=130, bbox_inches="tight")
@@ -883,22 +920,34 @@ def plot_stage_v_robustness(scenario_id: str) -> Path:
     return output_path
 
 
-def plot_stage_v_scenario(scenario_id: str) -> list[Path]:
+def plot_stage_v_scenario(
+    scenario_id: str,
+    noise_protocol: str | None = None,
+) -> list[Path]:
     """Generate both Stage V figures for one scenario."""
-    return [plot_stage_v_metrics(scenario_id), plot_stage_v_qualitative(scenario_id)]
+    return [
+        plot_stage_v_metrics(scenario_id, noise_protocol),
+        plot_stage_v_qualitative(scenario_id, noise_protocol),
+    ]
 
 
-def stage_v_robustness_figure_paths(scenario_id: str) -> list[Path]:
+def stage_v_robustness_figure_paths(
+    scenario_id: str,
+    noise_protocol: str | None = None,
+) -> list[Path]:
     """Return existing Stage V robustness figure path for notebook display."""
-    output_path = FIGURES / "stage_V" / f"{scenario_id}_robustness.png"
+    output_path = _stage_v_figures_dir(noise_protocol) / f"{scenario_id}_robustness.png"
     if not output_path.exists():
         raise FileNotFoundError(f"Missing Stage V robustness figure: {output_path}")
     return [output_path]
 
 
-def stage_v_figure_paths(scenario_id: str) -> list[Path]:
+def stage_v_figure_paths(
+    scenario_id: str,
+    noise_protocol: str | None = None,
+) -> list[Path]:
     """Return existing Stage V figure paths for notebook display."""
-    output_dir = FIGURES / "stage_V"
+    output_dir = _stage_v_figures_dir(noise_protocol)
     paths = [
         output_dir / f"{scenario_id}_psnr_lpips.png",
         output_dir / f"{scenario_id}_qualitative.png",
@@ -908,10 +957,12 @@ def stage_v_figure_paths(scenario_id: str) -> list[Path]:
         raise FileNotFoundError(f"Missing Stage V figures: {missing}")
     return paths
 
-def _qualitative_method_ids(scenario_id: str, per_group: int = 2) -> list[str]:
-    from src.config import RESULTS
-
-    path = RESULTS / "stage_V" / f"{scenario_id}_aggregate.csv"
+def _qualitative_method_ids(
+    scenario_id: str,
+    per_group: int = 2,
+    noise_protocol: str | None = None,
+) -> list[str]:
+    path = _stage_v_results_dir(noise_protocol) / f"{scenario_id}_aggregate.csv"
     if not path.exists():
         raise FileNotFoundError(f"Missing Stage V aggregate results: {path}")
     frame = pd.read_csv(path)
@@ -933,3 +984,311 @@ def _qualitative_method_ids(scenario_id: str, per_group: int = 2) -> list[str]:
         )
         selected.extend(subset["method"].head(per_group).tolist())
     return selected
+
+
+def mixed_stage_v_display_table(
+    scenario_id: str, dataset_source: str = "overall"
+) -> pd.DataFrame:
+    return stage_v_display_table(
+        scenario_id, dataset_source=dataset_source, noise_protocol=MIXED_NOISE_PROTOCOL
+    )
+
+
+def mixed_stage_v_source_table(
+    scenario_id: str,
+    metric: str = "psnr",
+    formatted: bool = True,
+) -> pd.DataFrame:
+    return stage_v_source_table(
+        scenario_id,
+        metric=metric,
+        formatted=formatted,
+        noise_protocol=MIXED_NOISE_PROTOCOL,
+    )
+
+
+def mixed_stage_v_pipeline_selection_table() -> pd.DataFrame:
+    return stage_v_pipeline_selection_table(noise_protocol=MIXED_NOISE_PROTOCOL)
+
+
+def mixed_stage_v_overall_table() -> pd.DataFrame:
+    return stage_v_overall_table(noise_protocol=MIXED_NOISE_PROTOCOL)
+
+
+def mixed_stage_v_robustness_metric_table(
+    scenario_id: str,
+    metric: str = "psnr",
+    dataset_source: str = "overall",
+    formatted: bool = True,
+) -> pd.DataFrame:
+    return stage_v_robustness_metric_table(
+        scenario_id,
+        metric=metric,
+        dataset_source=dataset_source,
+        formatted=formatted,
+        noise_protocol=MIXED_NOISE_PROTOCOL,
+    )
+
+
+def mixed_stage_v_robustness_worst_table(
+    scenario_id: str, dataset_source: str = "overall"
+) -> pd.DataFrame:
+    return stage_v_robustness_worst_table(
+        scenario_id, dataset_source=dataset_source, noise_protocol=MIXED_NOISE_PROTOCOL
+    )
+
+
+def mixed_stage_v_robustness_overall_table(
+    dataset_source: str = "overall", noise_strength: str = "mixed"
+) -> pd.DataFrame:
+    return stage_v_robustness_overall_table(
+        dataset_source=dataset_source,
+        noise_strength=noise_strength,
+        noise_protocol=MIXED_NOISE_PROTOCOL,
+    )
+
+
+def mixed_stage_v_figure_paths(scenario_id: str) -> list[Path]:
+    return stage_v_figure_paths(scenario_id, noise_protocol=MIXED_NOISE_PROTOCOL)
+
+
+def mixed_stage_v_robustness_figure_paths(scenario_id: str) -> list[Path]:
+    return stage_v_robustness_figure_paths(
+        scenario_id, noise_protocol=MIXED_NOISE_PROTOCOL
+    )
+
+
+def mixed_stage_v_comparison_table(
+    noise_strength: str = "mixed",
+    dataset_source: str = "overall",
+    group: str | None = None,
+    result_set: str | None = None,
+) -> pd.DataFrame:
+    """Return formatted mixed-vs-medium comparison rows from Stage V-M artifacts."""
+    path = MIXED_STAGE_V_RESULTS / "mixed_vs_medium_robustness.csv"
+    if not path.exists():
+        raise FileNotFoundError(f"Missing mixed-vs-medium comparison: {path}")
+    frame = pd.read_csv(path)
+    frame = frame.loc[
+        (frame["dataset_source"] == dataset_source)
+        & (frame["noise_strength"] == noise_strength)
+    ].copy()
+    if group is not None:
+        frame = frame.loc[frame["group"] == group]
+    if result_set is not None:
+        frame = frame.loc[frame["result_set"] == result_set]
+    frame = frame.sort_values(
+        ["result_set", "scenario", "method_order"], ascending=[True, True, True]
+    )
+    rows = []
+    for _, row in frame.iterrows():
+        rows.append(
+            {
+                "Result set": row["result_set"],
+                "Scenario": row["scenario"],
+                "Method": row["method_label"],
+                "Group": row["group"],
+                "Noise": row["noise_strength"],
+                "PSNR": f"{row['psnr_mean']:.3f} +- {row['psnr_std']:.3f}",
+                "SSIM": f"{row['ssim_mean']:.4f} +- {row['ssim_std']:.4f}",
+                "LPIPS": f"{row['lpips_mean']:.4f} +- {row['lpips_std']:.4f}",
+                "Inference ms": f"{row['inference_ms']:.2f}",
+                "Images": int(row["n_images"]),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def mixed_classical_tuning_table(task: str = "denoising_mixed") -> pd.DataFrame:
+    """Return selected mixed-tuning filter records for one task."""
+    summary_path = MIXED_TUNING_RESULTS / "summary.json"
+    if not summary_path.exists():
+        raise FileNotFoundError(f"Missing mixed tuning summary: {summary_path}")
+    summary = load_json(summary_path)
+    records = summary.get("selected_by_task", {}).get(task)
+    if records is None:
+        key_by_task = {
+            "enhancement_dark": "selected_enhancement",
+            "denoising_mixed": "selected_denoising",
+            "enhancement_dark_noisy_mixed": "selected_enhancement_dark_noisy",
+        }
+        records = summary.get(key_by_task.get(task, ""), [])
+    return pd.DataFrame(records)
+
+
+def mixed_pipeline_tuning_table() -> pd.DataFrame:
+    summary_path = MIXED_TUNING_RESULTS / "pipeline_tuning_summary.json"
+    if not summary_path.exists():
+        raise FileNotFoundError(f"Missing mixed pipeline tuning summary: {summary_path}")
+    return pd.DataFrame(load_json(summary_path).get("selected_pipelines", []))
+
+
+def mixed_stage_iv_search_table(network: str, tag: str | None = None) -> pd.DataFrame:
+    output_dir = MIXED_STAGE_IV_RESULTS / tag if tag else MIXED_STAGE_IV_RESULTS
+    path = output_dir / f"search_{network}.csv"
+    if not path.exists():
+        raise FileNotFoundError(f"Missing mixed search results: {path}")
+    return pd.read_csv(path).sort_values(
+        ["mean_rank", "mean_psnr"], ascending=[True, False]
+    )
+
+
+def mixed_stage_iv_validation_table(scope: str = "fold0") -> pd.DataFrame:
+    suffix = "validation_fold0" if scope == "fold0" else "validation_oof"
+    rows = []
+    for network in ("denoiser", "enhancer", "joint"):
+        path = MIXED_STAGE_IV_RESULTS / f"{network}_{suffix}.json"
+        if not path.exists():
+            continue
+        metrics = load_json(path)["metrics"]
+        overall = metrics["overall"]
+        row = {
+            "network": network,
+            "scope": scope,
+            "psnr_mean": overall["psnr_mean"],
+            "psnr_std": overall["psnr_std"],
+            "ssim_mean": overall["ssim_mean"],
+            "ssim_std": overall["ssim_std"],
+            "lpips_mean": overall["lpips_mean"],
+            "lpips_std": overall["lpips_std"],
+            "n_images": overall["n_images"],
+        }
+        for strength, values in metrics.get("by_noise_strength", {}).items():
+            for metric in ("psnr", "ssim", "lpips"):
+                row[f"{strength}_{metric}_mean"] = values[f"{metric}_mean"]
+        worst = metrics.get("worst_strength", {})
+        row["worst_psnr"] = worst.get("psnr_mean")
+        row["worst_psnr_strength"] = worst.get("psnr_strength")
+        row["worst_ssim"] = worst.get("ssim_mean")
+        row["worst_ssim_strength"] = worst.get("ssim_strength")
+        row["worst_lpips"] = worst.get("lpips_mean")
+        row["worst_lpips_strength"] = worst.get("lpips_strength")
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def plot_mixed_tuning_summary() -> Path:
+    """Plot selected mixed-noise classical family winners."""
+    summary_path = MIXED_TUNING_RESULTS / "summary.json"
+    if not summary_path.exists():
+        raise FileNotFoundError(f"Missing mixed tuning summary: {summary_path}")
+    summary = load_json(summary_path)
+    output_dir = ensure_dir(MIXED_TUNING_FIGURES)
+    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.8))
+    task_specs = (
+        ("denoising_mixed", "Mixed noisy-only denoising"),
+        ("enhancement_dark_noisy_mixed", "Mixed dark+noisy enhancement"),
+    )
+    for axis, (task, title) in zip(axes, task_specs):
+        records = summary.get("selected_by_task", {}).get(task, [])
+        if not records:
+            axis.set_title(f"{title} (no records)")
+            axis.axis("off")
+            continue
+        for record in records:
+            axis.scatter(
+                float(record["psnr_mean"]),
+                float(record["lpips_mean"]),
+                s=70,
+                alpha=0.85,
+            )
+            axis.annotate(
+                str(record["family"]),
+                (float(record["psnr_mean"]), float(record["lpips_mean"])),
+                fontsize=8,
+                xytext=(4, 4),
+                textcoords="offset points",
+            )
+        axis.set_title(title)
+        axis.set_xlabel("Mixed mean PSNR (higher is better)")
+        axis.set_ylabel("Mixed mean LPIPS (lower is better)")
+        axis.grid(alpha=0.25)
+    fig.suptitle("Mixed-noise classical filter tuning (selected family winners)")
+    fig.tight_layout()
+    output_path = output_dir / "mixed_tuning_psnr_lpips.png"
+    fig.savefig(output_path, dpi=130, bbox_inches="tight")
+    plt.close(fig)
+    return output_path
+
+
+def plot_mixed_stage_iv_search_results(tag: str | None = None) -> Path:
+    frames = []
+    for network in ("denoiser", "enhancer", "joint"):
+        frame = mixed_stage_iv_search_table(network, tag=tag)
+        frame["network"] = network
+        frames.append(frame)
+    results = pd.concat(frames, ignore_index=True)
+    output_dir = ensure_dir(MIXED_STAGE_IV_FIGURES)
+    fig, axis = plt.subplots(figsize=(8.0, 5.2))
+    for network in ("denoiser", "enhancer", "joint"):
+        subset = results.loc[results["network"] == network]
+        color = NETWORK_COLORS.get(network, "gray")
+        axis.scatter(
+            subset["mean_psnr"],
+            subset["mean_lpips"],
+            color=color,
+            s=55,
+            alpha=0.85,
+            label=network,
+        )
+        for _, row in subset.iterrows():
+            axis.annotate(
+                str(row["candidate_name"]).split("_", 1)[0],
+                (row["mean_psnr"], row["mean_lpips"]),
+                fontsize=7,
+                xytext=(4, 4),
+                textcoords="offset points",
+            )
+    selected = results.loc[results.get("is_selected") == True]  # noqa: E712
+    if len(selected):
+        axis.scatter(
+            selected["mean_psnr"],
+            selected["mean_lpips"],
+            s=130,
+            facecolors="none",
+            edgecolors="black",
+            linewidths=1.5,
+            label="selected",
+        )
+    axis.set_xlabel("Mixed mean PSNR (higher is better)")
+    axis.set_ylabel("Mixed mean LPIPS (lower is better)")
+    axis.set_title("Mixed-noise CNN hyperparameter search: PSNR vs LPIPS")
+    axis.grid(alpha=0.25)
+    axis.legend(fontsize=8)
+    fig.tight_layout()
+    output_path = output_dir / "search_psnr_lpips.png"
+    fig.savefig(output_path, dpi=130, bbox_inches="tight")
+    plt.close(fig)
+    return output_path
+
+
+def plot_mixed_stage_iv_validation(scope: str = "fold0") -> Path:
+    frame = mixed_stage_iv_validation_table(scope=scope)
+    if frame.empty:
+        raise FileNotFoundError("No mixed Stage IV validation results available")
+    output_dir = ensure_dir(MIXED_STAGE_IV_FIGURES)
+    fig, axis = plt.subplots(figsize=(8.0, 4.8))
+    labels = list(frame["network"])
+    x = np.arange(len(labels))
+    width = 0.25
+    for offset, strength in enumerate(STRENGTHS):
+        values = [
+            row.get(f"{strength}_psnr_mean", np.nan) for _, row in frame.iterrows()
+        ]
+        axis.bar(
+            x + (offset - 1) * width,
+            values,
+            width=width,
+            label=strength.capitalize(),
+        )
+    axis.set_xticks(x)
+    axis.set_xticklabels(labels)
+    axis.set_ylabel("Mean PSNR")
+    axis.set_title(f"Mixed-noise Stage IV validation ({scope}) by strength")
+    axis.grid(axis="y", alpha=0.25)
+    axis.legend(fontsize=8)
+    fig.tight_layout()
+    output_path = output_dir / f"validation_{scope}_by_strength.png"
+    fig.savefig(output_path, dpi=130, bbox_inches="tight")
+    plt.close(fig)
+    return output_path

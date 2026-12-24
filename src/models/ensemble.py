@@ -9,10 +9,22 @@ import numpy as np
 import pandas as pd
 import torch
 
-from src.config import CHECKPOINTS, NETWORK_INPUT_CONDITION, PRIMARY_STRENGTH
+from src.config import (
+    CHECKPOINTS,
+    MIXED_NOISE_PROTOCOL,
+    NETWORK_INPUT_CONDITION,
+    PRIMARY_STRENGTH,
+    STRENGTHS,
+)
 from src.data.prepare_dataset import get_input_column, resolve_dataset_path
 from src.metrics.metrics import lpips_distance, psnr, ssim
-from src.models.train import _load_rgb_fast, _predict_image, resolve_network_input_column
+from src.models.train import (
+    _load_rgb_fast,
+    _predict_image,
+    resolve_network_input_column,
+    resolve_network_input_columns,
+    summarize_metric_frame,
+)
 from src.models.unet import build_compact_unet
 from src.utils import get_device, load_json
 
@@ -136,16 +148,20 @@ def evaluate_ensemble_rows(
     method: str = "ensemble",
     use_amp: bool | None = None,
 ) -> tuple[pd.DataFrame, dict]:
-    input_column = resolve_network_input_column(ensemble.network)
+    noise_protocol = str(
+        ensemble.metadata.get("noise_protocol", "medium")
+    )
+    mixed = noise_protocol == MIXED_NOISE_PROTOCOL
+    input_columns = resolve_network_input_columns(ensemble.network, noise_protocol)
     if use_amp is None:
         use_amp = bool(profile.get("mixed_precision", False)) and ensemble.device.type == "cuda"
     records = []
     for _, row in rows.iterrows():
-        input_image = _load_rgb_fast(resolve_dataset_path(row[input_column]))
         target_image = _load_rgb_fast(resolve_dataset_path(row["clean_path"]))
-        prediction = ensemble.predict(input_image, use_amp=use_amp)
-        records.append(
-            {
+        for column_index, input_column in enumerate(input_columns):
+            input_image = _load_rgb_fast(resolve_dataset_path(row[input_column]))
+            prediction = ensemble.predict(input_image, use_amp=use_amp)
+            record = {
                 "scenario": f"stage_IV_{ensemble.network}",
                 "method": method,
                 "image_id": row["image_id"],
@@ -155,21 +171,11 @@ def evaluate_ensemble_rows(
                 "ssim": ssim(prediction, target_image),
                 "lpips": lpips_distance(prediction, target_image, device=ensemble.device),
             }
-        )
+            if mixed:
+                condition = NETWORK_INPUT_CONDITION[ensemble.network]
+                record["noise_strength"] = (
+                    "dark" if condition == "dark" else STRENGTHS[column_index]
+                )
+            records.append(record)
     frame = pd.DataFrame(records)
-    metric_cols = ["psnr", "ssim", "lpips"]
-    overall = {
-        f"{metric}_mean": float(frame[metric].mean()) for metric in metric_cols
-    }
-    overall.update(
-        {f"{metric}_std": float(frame[metric].std(ddof=0)) for metric in metric_cols}
-    )
-    overall["n_images"] = int(len(frame))
-    by_source = {}
-    for source, group in frame.groupby("dataset_source"):
-        by_source[str(source)] = {
-            **{f"{metric}_mean": float(group[metric].mean()) for metric in metric_cols},
-            **{f"{metric}_std": float(group[metric].std(ddof=0)) for metric in metric_cols},
-            "n_images": int(len(group)),
-        }
-    return frame, {"overall": overall, "by_dataset_source": by_source}
+    return frame, summarize_metric_frame(frame)

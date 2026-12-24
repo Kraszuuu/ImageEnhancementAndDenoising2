@@ -1,0 +1,42 @@
+{
+  "filter": "gaussian",
+  "kind": "denoising",
+  "input_condition": "noisy_only",
+  "noise_strength": "mixed",
+  "noise_strengths": [
+    "low",
+    "medium",
+    "high"
+  ],
+  "protocol": "mixed_noise",
+  "target": "clean_normal",
+  "params": {
+    "kernel_size": 0,
+    "sigma": 0.97
+  },
+  "validation": {
+    "psnr_mean": 26.070301800529464,
+    "psnr_std": 1.7799425153177018,
+    "ssim_mean": 0.6551606301218271,
+    "ssim_std": 0.03277395103519747,
+    "lpips_mean": 0.4527209192100498,
+    "lpips_std": 0.047068845600105026,
+    "worst_psnr": 22.71404619953961,
+    "worst_psnr_strength": "high",
+    "worst_ssim": 0.49524606950581074,
+    "worst_ssim_strength": "high",
+    "worst_lpips": 0.5624973401427269,
+    "worst_lpips_strength": "high",
+    "within_family_rank_psnr": 1.0,
+    "within_family_rank_ssim": 13.0,
+    "within_family_rank_lpips": 1.0,
+    "within_family_mean_rank": 5.0,
+    "worst_strength_mean_rank": 13.0,
+    "rank_scope": "within_family",
+    "n_images": 48
+  },
+  "selection_rule": "within-family mean rank across equal-weight mixed PSNR, SSIM, LPIPS; PSNR tie-break; worst-strength metrics reported as secondary diagnostics",
+  "candidates_tested": 18,
+  "profile": "gpu_full",
+  "seed": 912600230
+}

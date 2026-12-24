@@ -1,0 +1,16 @@
+{
+  "signature": "a5c192ee3a6a1eee",
+  "scenario": "V1_brightening_only",
+  "method": "classical_retinex",
+  "noise_strength": "medium",
+  "noise_protocol": "mixed_noise",
+  "timing": {
+    "time_ms": 458.89220014214516,
+    "time_mean_ms": 458.7101800367236,
+    "time_std_ms": 4.340847252692774,
+    "warmup": 1,
+    "repeats": 5,
+    "timing_image_id": "LOLv1/test/1.png",
+    "device": "cpu"
+  }
+}
